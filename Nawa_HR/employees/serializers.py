@@ -85,7 +85,7 @@ class BaseEmployeeSerializer(PublicIdSerializer):
         read_only_fields = ["status", "termination_date"]
 
     def get_current_role(self, obj):
-        if curr_role := models.RoleAssignment.objects.filter(employee=obj, ended_at__isnull=True).first()
+        if curr_role := models.RoleAssignment.objects.filter(employee=obj, ended_at__isnull=True).first():
             return {"role" : curr_role.role.name ,
                     "department" : curr_role.role.department.name}
         return None
