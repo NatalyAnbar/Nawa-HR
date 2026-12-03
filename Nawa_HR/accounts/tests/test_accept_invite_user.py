@@ -105,31 +105,3 @@ class TestAcceptInvite:
 
         second_response = api_client.post(accept_invite_url(), payload, format="json")
         assert second_response.status_code == 400
-
-    # def test_full_invite_and_accept_flow(
-    #     self, api_client, superuser_client, mailoutbox
-    # ):
-    #     """End-to-end test covering invitation creation, email delivery, and acceptance."""
-    #     invite_response = superuser_client.post(
-    #         invite_url(),
-    #         invite_data(),
-    #         format="json",
-    #     )
-    #     assert invite_response.status_code == 201
-
-    #     user = User.objects.get(email=invite_response.data["email"])
-    #     assert not user.has_usable_password()
-    #     assert len(mailoutbox) == 1
-    #     assert user.first_name in mailoutbox[0].body
-    #     assert mailoutbox[0].to == [user.email]
-
-    #     accept_response = api_client.post(
-    #         accept_invite_url(),
-    #         accept_invite_data(user),
-    #         format="json",
-    #     )
-    #     assert accept_response.status_code == 200
-
-    #     user.refresh_from_db()
-    #     assert user.has_usable_password()
-    #     assert user.check_password(PASSWORD)

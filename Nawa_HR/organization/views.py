@@ -1,4 +1,6 @@
-from rest_framework import permissions, viewsets
+from rest_framework import viewsets
+
+from employees.permissions import IsAdmin, IsHR
 
 from . import models, serializers
 
@@ -13,8 +15,7 @@ class DepartmentViewSet(viewsets.ModelViewSet):
 
     queryset = models.Department.objects.all()
     serializer_class = serializers.DepartmentSerializer
-    # Replaced by IsHR once roles exist
-    permission_classes = [permissions.IsAdminUser]
+    permission_classes = [IsAdmin]
     # Departments are addressed by their public UUID, never the internal id
     lookup_field = "public_id"
     # No DELETE: departments are never deleted
@@ -31,9 +32,13 @@ class RoleViewSet(viewsets.ModelViewSet):
 
     queryset = models.Role.objects.select_related("department")
     serializer_class = serializers.RoleSerializer
-    # Replaced by IsHR once roles exist
-    permission_classes = [permissions.IsAdminUser]
     # Roles are addressed by their public UUID, never the internal id
     lookup_field = "public_id"
     # No DELETE: roles are never deleted
     http_method_names = ["get", "post", "patch", "head", "options"]
+
+    def get_permissions(self):
+        # HR reads roles to hire into them; only the admin changes them
+        if self.action in ("list", "retrieve"):
+            return [(IsHR | IsAdmin)()]
+        return [IsAdmin()]

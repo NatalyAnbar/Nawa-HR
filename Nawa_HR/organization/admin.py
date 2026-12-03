@@ -9,5 +9,5 @@ class DepartmentAdmin(admin.ModelAdmin):
 
 
 @admin.register(Role)
-class DepartmentAdmin(admin.ModelAdmin):
-    fields = ["name", "department"]
+class RoleAdmin(admin.ModelAdmin):
+    fields = ["access", "name", "department"]
