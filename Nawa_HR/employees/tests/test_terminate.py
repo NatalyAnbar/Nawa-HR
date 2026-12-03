@@ -4,8 +4,10 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 from django.utils import timezone
+from model_bakery import baker
 
-from employees.models import Employee
+from employees.models import Employee, RoleAssignment
+from organization.models import Role
 
 User = get_user_model()
 
@@ -20,14 +22,21 @@ def today():
 
 @pytest.fixture
 def employee():
-    """An active employee hired 30 days ago, whose user can log in."""
+    """
+    An active employee hired 30 days ago, whose user can log in.
+    Like every real employee, they hold a role from their hire date.
+    """
     user = User.objects.create_user(
         email="sara@nawa.com",
         password=PASSWORD,
         first_name="Sara",
         last_name="Haddad",
     )
-    return Employee.objects.create(user=user, hire_date=today() - timedelta(days=30))
+    hire_date = today() - timedelta(days=30)
+    employee = Employee.objects.create(user=user, hire_date=hire_date)
+    role = baker.make(Role, name="Backend Developer", access=Role.Access.EMPLOYEE)
+    RoleAssignment.objects.create(employee=employee, role=role, started_at=hire_date)
+    return employee
 
 
 def terminate_url(employee):
@@ -70,11 +79,20 @@ class TestTerminate:
         assert employee.termination_date == today()
         assert not employee.user.is_active
 
+
     def test_response_shows_the_updated_employee(self, hr_client, employee):
         response = terminate(hr_client, employee, today())
 
         assert response.data["status"] == Employee.Status.TERMINATED
         assert response.data["termination_date"] == today().isoformat()
+
+
+    def test_termination_ends_the_current_role(self, hr_client, employee):
+        terminate(hr_client, employee, today())
+
+        assignment = employee.assignments.get()
+        assert assignment.ended_at == today()
+        assert not employee.assignments.filter(ended_at__isnull=True).exists()
 
     # --- Rejected termination ---
 
