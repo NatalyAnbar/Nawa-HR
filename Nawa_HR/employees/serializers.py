@@ -6,7 +6,6 @@ from core.serializers import PublicIdSerializer
 
 from . import models
 
-
 # Who can hand out what
 REGULAR_ROLES = [models.Role.Access.EMPLOYEE]
 SENSITIVE_ROLES = [models.Role.Access.HR, models.Role.Access.ADMIN]
@@ -63,9 +62,7 @@ class BaseEmployeeSerializer(PublicIdSerializer):
     termination_date = serializers.DateField(default=None)
 
     role = serializers.SlugRelatedField(
-        slug_field = 'public_id',
-        queryset = models.Role.objects.all(),
-        write_only = True
+        slug_field="public_id", queryset=models.Role.objects.all(), write_only=True
     )
 
     class Meta:
@@ -84,16 +81,21 @@ class BaseEmployeeSerializer(PublicIdSerializer):
 
     def validate_role(self, value):
         if value.access not in self.assignable_access:
-            raise serializers.ValidationError("This kind of role can't be assigned here.")
+            raise serializers.ValidationError(
+                "This kind of role can't be assigned here."
+            )
         return value
 
 
 class EmployeeSerializer(BaseEmployeeSerializer):
     """Used by HR: hires into regular roles only."""
+
     assignable_access = REGULAR_ROLES
+
 
 class AdminEmployeeSerializer(BaseEmployeeSerializer):
     """Used by the admin: hires into HR and admin roles only."""
+
     assignable_access = SENSITIVE_ROLES
 
 
@@ -139,24 +141,35 @@ class BaseRoleAssignmentSerializer(PublicIdSerializer):
         latest one, so an employee's roles never overlap.
         """
         if attrs["role"].access not in self.assignable_access:
-            raise serializers.ValidationError({"role": "This kind of role can't be assigned here."})
+            raise serializers.ValidationError(
+                {"role": "This kind of role can't be assigned here."}
+            )
 
         # The view puts the request in the context
         if attrs["employee"].user_id == self.context["request"].user.id:
-            raise serializers.ValidationError({"employee": "You can't change your own role."})
+            raise serializers.ValidationError(
+                {"employee": "You can't change your own role."}
+            )
 
         ended_at = attrs.get("ended_at")
         if ended_at is not None and ended_at <= attrs["started_at"]:
-            raise serializers.ValidationError({"ended_at": "A role must end after the day it started."})
+            raise serializers.ValidationError(
+                {"ended_at": "A role must end after the day it started."}
+            )
 
         latest = attrs["employee"].assignments.order_by("-started_at").first()
-        if latest and (latest.ended_at is None or attrs["started_at"] < latest.ended_at):
-            raise serializers.ValidationError("A new role must start after the current one has ended.")
+        if latest and (
+            latest.ended_at is None or attrs["started_at"] < latest.ended_at
+        ):
+            raise serializers.ValidationError(
+                "A new role must start after the current one has ended."
+            )
         return attrs
 
 
 class RoleAssignmentSerializer(BaseRoleAssignmentSerializer):
     assignable_access = REGULAR_ROLES
+
 
 class AdminRoleAssignmentSerializer(BaseRoleAssignmentSerializer):
     assignable_access = SENSITIVE_ROLES

@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from accounts import emails
 
 from . import models, serializers
-from .permissions import IsHR, IsAdmin
+from .permissions import IsAdmin, IsHR
 
 User = get_user_model()
 
@@ -40,7 +40,9 @@ class BaseEmployeeViewSet(viewsets.ModelViewSet):
         with transaction.atomic():
             user = User.objects.create_user(**user_data)
             employee = models.Employee.objects.create(user=user, **employee_data)
-            models.RoleAssignment.objects.create(employee=employee, role=role, started_at=employee.hire_date)
+            models.RoleAssignment.objects.create(
+                employee=employee, role=role, started_at=employee.hire_date
+            )
             transaction.on_commit(lambda: emails.send_invite_mail(user))
 
         return Response(
@@ -75,10 +77,10 @@ class EmployeeViewSet(BaseEmployeeViewSet):
             serializers.EmployeeSerializer(employee).data, status=status.HTTP_200_OK
         )
 
-    
+
 class AdminEmployeeViewSet(BaseEmployeeViewSet):
     """The admin hires into HR and admin roles; HR manages them afterwards."""
-    
+
     serializer_class = serializers.AdminEmployeeSerializer
     permission_classes = [IsAdmin]
 
@@ -93,7 +95,9 @@ class BaseRoleAssignmentViewSet(viewsets.ModelViewSet):
     """
 
     # Every relation the serializer shows, fetched in the same query (avoids N+1)
-    queryset = models.RoleAssignment.objects.select_related("employee", "role__department")
+    queryset = models.RoleAssignment.objects.select_related(
+        "employee", "role__department"
+    )
     # Assignments are addressed by their public UUID, never the internal id
     lookup_field = "public_id"
     # No PATCH: the overlap check only covers new assignments. No DELETE: history is kept.

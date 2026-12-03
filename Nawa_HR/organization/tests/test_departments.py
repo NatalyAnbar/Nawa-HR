@@ -48,10 +48,14 @@ class TestCreateDepartment:
     def test_response_uses_public_id(self, admin_client):
         response = admin_client.post(list_url(), {"name": "Finance"}, format="json")
 
-        assert response.data["id"] == str(Department.objects.get(name="Finance").public_id)
+        assert response.data["id"] == str(
+            Department.objects.get(name="Finance").public_id
+        )
 
     def test_duplicate_name_is_rejected(self, admin_client, department):
-        response = admin_client.post(list_url(), {"name": department.name}, format="json")
+        response = admin_client.post(
+            list_url(), {"name": department.name}, format="json"
+        )
 
         assert response.status_code == 400
         assert "name" in response.data
@@ -86,27 +90,35 @@ class TestReadDepartments:
 
 class TestUpdateDepartment:
     def test_hr_renames_department(self, admin_client, department):
-        response = admin_client.patch(detail_url(department), {"name": "R&D"}, format="json")
+        response = admin_client.patch(
+            detail_url(department), {"name": "R&D"}, format="json"
+        )
 
         assert response.status_code == 200
         department.refresh_from_db()
         assert department.name == "R&D"
 
     def test_saving_with_its_own_name_is_allowed(self, admin_client, department):
-        response = admin_client.patch(detail_url(department), {"name": department.name}, format="json")
+        response = admin_client.patch(
+            detail_url(department), {"name": department.name}, format="json"
+        )
 
         assert response.status_code == 200
 
     def test_renaming_to_an_existing_name_is_rejected(self, admin_client, department):
         finance = baker.make(Department, name="Finance")
 
-        response = admin_client.patch(detail_url(finance), {"name": department.name}, format="json")
+        response = admin_client.patch(
+            detail_url(finance), {"name": department.name}, format="json"
+        )
 
         assert response.status_code == 400
 
 
 class TestDeleteDepartment:
-    def test_departments_cannot_be_deleted_through_the_api(self, admin_client, department):
+    def test_departments_cannot_be_deleted_through_the_api(
+        self, admin_client, department
+    ):
         response = admin_client.delete(detail_url(department))
 
         assert response.status_code == 405

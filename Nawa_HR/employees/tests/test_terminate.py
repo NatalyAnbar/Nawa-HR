@@ -116,18 +116,14 @@ class TestTerminate:
 
     # --- After termination, the account is locked out ---
 
-    def test_terminated_employee_cannot_log_in(
-        self, api_client, hr_client, employee
-    ):
+    def test_terminated_employee_cannot_log_in(self, api_client, hr_client, employee):
         terminate(hr_client, employee, today())
 
         response = login(api_client, employee.user.email)
 
         assert response.status_code == 401
 
-    def test_old_access_token_stops_working(
-        self, api_client, hr_client, employee
-    ):
+    def test_old_access_token_stops_working(self, api_client, hr_client, employee):
         access = login(api_client, employee.user.email).data["access"]
         api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
         assert api_client.get(reverse("me")).status_code == 200

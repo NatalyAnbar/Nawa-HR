@@ -9,9 +9,9 @@ from datetime import timedelta
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.utils import timezone
 from rest_framework.test import APIClient
-from django.core.cache import cache
 
 from employees.models import Employee, RoleAssignment
 from organization.models import Department, Role
@@ -22,11 +22,15 @@ User = get_user_model()
 def make_staff(email, access, role_name):
     """An employee whose current role gives the given access level."""
     department, _ = Department.objects.get_or_create(name="Management")
-    role, _ = Role.objects.get_or_create(name=role_name, department=department, defaults={"access": access})
+    role, _ = Role.objects.get_or_create(
+        name=role_name, department=department, defaults={"access": access}
+    )
     user = User.objects.create_user(email=email, password="Test-password-123")
     today = timezone.localdate()
     employee = Employee.objects.create(user=user, hire_date=today - timedelta(days=60))
-    RoleAssignment.objects.create(employee=employee, role=role, started_at=today - timedelta(days=30))
+    RoleAssignment.objects.create(
+        employee=employee, role=role, started_at=today - timedelta(days=30)
+    )
     return employee
 
 
@@ -82,4 +86,3 @@ def superuser_client(superuser):
 def clear_throttle_cache():
     """Rate limits count in the cache; reset them so each test starts fresh."""
     cache.clear()
-

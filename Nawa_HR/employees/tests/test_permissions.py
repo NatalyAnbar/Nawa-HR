@@ -142,17 +142,23 @@ class TestHRPermission:
 
 class TestAdminPermission:
     def test_admin_can_create_department(self, admin):
-        response = client_for(admin).post(reverse("department-list"), {"name": "Finance"}, format="json")
+        response = client_for(admin).post(
+            reverse("department-list"), {"name": "Finance"}, format="json"
+        )
 
         assert response.status_code == 201
 
     def test_hr_cannot_create_department(self, hr):
-        response = client_for(hr).post(reverse("department-list"), {"name": "Finance"}, format="json")
+        response = client_for(hr).post(
+            reverse("department-list"), {"name": "Finance"}, format="json"
+        )
 
         assert response.status_code == 403
 
     def test_regular_employee_cannot_create_department(self, developer):
-        response = client_for(developer).post(reverse("department-list"), {"name": "Finance"}, format="json")
+        response = client_for(developer).post(
+            reverse("department-list"), {"name": "Finance"}, format="json"
+        )
 
         assert response.status_code == 403
 
@@ -163,7 +169,9 @@ class TestAdminPermission:
 class TestHRAssignments:
     def test_hr_assigns_regular_role(self, hr, newcomer, developer_role):
         response = client_for(hr).post(
-            reverse("assignment-list"), assignment_data(newcomer, developer_role), format="json"
+            reverse("assignment-list"),
+            assignment_data(newcomer, developer_role),
+            format="json",
         )
 
         assert response.status_code == 201
@@ -171,7 +179,9 @@ class TestHRAssignments:
 
     def test_hr_cannot_assign_hr_role(self, hr, newcomer, hr_role):
         response = client_for(hr).post(
-            reverse("assignment-list"), assignment_data(newcomer, hr_role), format="json"
+            reverse("assignment-list"),
+            assignment_data(newcomer, hr_role),
+            format="json",
         )
 
         assert response.status_code == 400
@@ -180,7 +190,9 @@ class TestHRAssignments:
 
     def test_hr_cannot_assign_admin_role(self, hr, newcomer, admin_role):
         response = client_for(hr).post(
-            reverse("assignment-list"), assignment_data(newcomer, admin_role), format="json"
+            reverse("assignment-list"),
+            assignment_data(newcomer, admin_role),
+            format="json",
         )
 
         assert response.status_code == 400
@@ -188,33 +200,47 @@ class TestHRAssignments:
 
     def test_hr_cannot_change_own_role(self, hr, developer_role):
         response = client_for(hr).post(
-            reverse("assignment-list"), assignment_data(hr, developer_role), format="json"
+            reverse("assignment-list"),
+            assignment_data(hr, developer_role),
+            format="json",
         )
 
         assert response.status_code == 400
         assert "employee" in response.data
 
-    def test_regular_employee_cannot_assign_roles(self, developer, newcomer, developer_role):
+    def test_regular_employee_cannot_assign_roles(
+        self, developer, newcomer, developer_role
+    ):
         response = client_for(developer).post(
-            reverse("assignment-list"), assignment_data(newcomer, developer_role), format="json"
+            reverse("assignment-list"),
+            assignment_data(newcomer, developer_role),
+            format="json",
         )
 
         assert response.status_code == 403
 
-    def test_new_role_cannot_start_while_current_one_is_open(self, hr, developer, developer_role):
+    def test_new_role_cannot_start_while_current_one_is_open(
+        self, hr, developer, developer_role
+    ):
         response = client_for(hr).post(
-            reverse("assignment-list"), assignment_data(developer, developer_role), format="json"
+            reverse("assignment-list"),
+            assignment_data(developer, developer_role),
+            format="json",
         )
 
         assert response.status_code == 400
 
-    def test_new_role_can_start_after_current_one_ended(self, hr, developer, developer_role):
+    def test_new_role_can_start_after_current_one_ended(
+        self, hr, developer, developer_role
+    ):
         current = developer.assignments.get(ended_at__isnull=True)
         current.ended_at = today()
         current.save(update_fields=["ended_at"])
 
         response = client_for(hr).post(
-            reverse("assignment-list"), assignment_data(developer, developer_role), format="json"
+            reverse("assignment-list"),
+            assignment_data(developer, developer_role),
+            format="json",
         )
 
         assert response.status_code == 201
@@ -235,14 +261,18 @@ class TestHRAssignments:
 class TestAdminAssignments:
     def test_admin_assigns_hr_role(self, admin, newcomer, hr_role):
         response = client_for(admin).post(
-            reverse("admin-assignment-list"), assignment_data(newcomer, hr_role), format="json"
+            reverse("admin-assignment-list"),
+            assignment_data(newcomer, hr_role),
+            format="json",
         )
 
         assert response.status_code == 201
 
     def test_new_hr_can_then_manage_employees(self, admin, newcomer, hr_role):
         client_for(admin).post(
-            reverse("admin-assignment-list"), assignment_data(newcomer, hr_role), format="json"
+            reverse("admin-assignment-list"),
+            assignment_data(newcomer, hr_role),
+            format="json",
         )
 
         response = client_for(newcomer).get(reverse("employee-list"))
@@ -251,7 +281,9 @@ class TestAdminAssignments:
 
     def test_admin_cannot_assign_regular_role(self, admin, newcomer, developer_role):
         response = client_for(admin).post(
-            reverse("admin-assignment-list"), assignment_data(newcomer, developer_role), format="json"
+            reverse("admin-assignment-list"),
+            assignment_data(newcomer, developer_role),
+            format="json",
         )
 
         assert response.status_code == 400
@@ -259,7 +291,9 @@ class TestAdminAssignments:
 
     def test_admin_cannot_change_own_role(self, admin, hr_role):
         response = client_for(admin).post(
-            reverse("admin-assignment-list"), assignment_data(admin, hr_role), format="json"
+            reverse("admin-assignment-list"),
+            assignment_data(admin, hr_role),
+            format="json",
         )
 
         assert response.status_code == 400
@@ -267,7 +301,9 @@ class TestAdminAssignments:
 
     def test_hr_cannot_use_admin_endpoint(self, hr, newcomer, hr_role):
         response = client_for(hr).post(
-            reverse("admin-assignment-list"), assignment_data(newcomer, hr_role), format="json"
+            reverse("admin-assignment-list"),
+            assignment_data(newcomer, hr_role),
+            format="json",
         )
 
         assert response.status_code == 403

@@ -26,12 +26,14 @@ def invite_data(role, email="test@nawa.com", **extra_fields):
         },
         "employment_type": "employee",
         "hire_date": "2026-11-01",
-        "role": role.public_id
+        "role": role.public_id,
     } | extra_fields
+
 
 @pytest.fixture
 def developer_role():
     return baker.make(Role, name="Backend Developer", access=Role.Access.EMPLOYEE)
+
 
 @pytest.fixture
 def invited_user(hr_client):
@@ -46,7 +48,9 @@ class TestInviteUser:
 
     def test_create_emp_user_without_password(self, hr_client, developer_role):
         """Ensure a superuser can invite a user who starts with no usable password."""
-        response = hr_client.post(invite_url(), invite_data(developer_role), format="json")
+        response = hr_client.post(
+            invite_url(), invite_data(developer_role), format="json"
+        )
 
         assert response.status_code == 201
         assert models.Employee.objects.filter(public_id=response.data["id"]).exists()
@@ -55,7 +59,9 @@ class TestInviteUser:
 
     def test_anonymous_user_cannot_invite(self, developer_role, api_client):
         """Ensure unauthenticated requests are rejected with 401 Unauthorized."""
-        response = api_client.post(invite_url(), invite_data(developer_role), format="json")
+        response = api_client.post(
+            invite_url(), invite_data(developer_role), format="json"
+        )
 
         assert response.status_code == 401
         assert User.objects.count() == 0
@@ -69,7 +75,9 @@ class TestInviteUser:
         )
         api_client.force_authenticate(user=regular_user)
 
-        response = api_client.post(invite_url(), invite_data(developer_role), format="json")
+        response = api_client.post(
+            invite_url(), invite_data(developer_role), format="json"
+        )
 
         assert response.status_code == 403
 
@@ -78,7 +86,9 @@ class TestInviteUser:
     ):
         """Ensure an invitation email containing the user's name is sent on creation."""
         with django_capture_on_commit_callbacks(execute=True):
-            response = hr_client.post(invite_url(), invite_data(developer_role), format="json")
+            response = hr_client.post(
+                invite_url(), invite_data(developer_role), format="json"
+            )
 
         assert response.status_code == 201
         user = User.objects.get(email=response.data["user"]["email"])
@@ -105,10 +115,14 @@ class TestInviteUser:
         """Ensure inviting an email that already exists fails with 400 Bad Request."""
         mailoutbox.clear()
 
-        response1 = hr_client.post(invite_url(), invite_data(developer_role), format="json")
-        response2 = hr_client.post(invite_url(), invite_data(developer_role), format="json")
+        response1 = hr_client.post(
+            invite_url(), invite_data(developer_role), format="json"
+        )
+        response2 = hr_client.post(
+            invite_url(), invite_data(developer_role), format="json"
+        )
 
         assert response1.status_code == 201
         assert response2.status_code == 400
-        assert User.objects.filter(email="test@nawa.com").count() == 1   
+        assert User.objects.filter(email="test@nawa.com").count() == 1
         assert len(mailoutbox) == 0

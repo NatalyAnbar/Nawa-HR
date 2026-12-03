@@ -105,4 +105,3 @@ class TestAcceptInvite:
 
         second_response = api_client.post(accept_invite_url(), payload, format="json")
         assert second_response.status_code == 400
-

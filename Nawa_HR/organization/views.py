@@ -1,7 +1,8 @@
 from rest_framework import viewsets
 
-from . import models, serializers
 from employees.permissions import IsAdmin, IsHR
+
+from . import models, serializers
 
 
 class DepartmentViewSet(viewsets.ModelViewSet):

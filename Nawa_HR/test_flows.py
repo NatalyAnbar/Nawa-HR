@@ -11,8 +11,8 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 from django.contrib.auth import get_user_model
 from django.urls import reverse
-from rest_framework.test import APIClient
 from model_bakery import baker
+from rest_framework.test import APIClient
 
 from organization.models import Role
 
@@ -65,11 +65,11 @@ class TestOnboardingFlow:
                         "email": "sara@nawa.com",
                         "first_name": "Sara",
                         "last_name": "Haddad",
-                        "role":"Backend Developer"
+                        "role": "Backend Developer",
                     },
                     "hire_date": "2026-11-01",
                     "employment_type": "employee",
-                    "role": str(developer_role.public_id)
+                    "role": str(developer_role.public_id),
                 },
                 format="json",
             )
@@ -123,7 +123,7 @@ class TestOnboardingFlow:
                     },
                     "hire_date": "2026-11-01",
                     "employment_type": "employee",
-                    "role": str(developer_role.public_id)
+                    "role": str(developer_role.public_id),
                 },
                 format="json",
             )

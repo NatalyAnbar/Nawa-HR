@@ -58,7 +58,10 @@ class TestCreateRole:
     def test_new_role_has_employee_access_by_default(self, admin_client, department):
         response = admin_client.post(list_url(), role_data(department), format="json")
 
-        assert Role.objects.get(public_id=response.data["id"]).access == Role.Access.EMPLOYEE
+        assert (
+            Role.objects.get(public_id=response.data["id"]).access
+            == Role.Access.EMPLOYEE
+        )
 
     def test_response_uses_public_ids_only(self, admin_client, department):
         response = admin_client.post(list_url(), role_data(department), format="json")
@@ -69,10 +72,14 @@ class TestCreateRole:
         assert data["department"] == str(department.public_id)
 
     def test_duplicate_name_in_same_department_is_rejected(self, admin_client, role):
-        response = admin_client.post(list_url(), role_data(role.department), format="json")
+        response = admin_client.post(
+            list_url(), role_data(role.department), format="json"
+        )
 
         assert response.status_code == 400
-        assert Role.objects.filter(name=role.name, department=role.department).count() == 1
+        assert (
+            Role.objects.filter(name=role.name, department=role.department).count() == 1
+        )
 
     def test_same_name_in_another_department_is_allowed(self, admin_client, role):
         finance = baker.make(Department, name="Finance")
@@ -83,7 +90,10 @@ class TestCreateRole:
         assert Role.objects.filter(name=role.name).count() == 2
 
     def test_unknown_department_is_rejected(self, admin_client):
-        payload = {"name": "Manager", "department": "00000000-0000-0000-0000-000000000000"}
+        payload = {
+            "name": "Manager",
+            "department": "00000000-0000-0000-0000-000000000000",
+        }
 
         response = admin_client.post(list_url(), payload, format="json")
 
@@ -101,7 +111,9 @@ class TestCreateRole:
 
 class TestUpdateRole:
     def test_hr_renames_role(self, admin_client, role):
-        response = admin_client.patch(detail_url(role), {"name": "Team Lead"}, format="json")
+        response = admin_client.patch(
+            detail_url(role), {"name": "Team Lead"}, format="json"
+        )
 
         assert response.status_code == 200
         role.refresh_from_db()
@@ -109,14 +121,18 @@ class TestUpdateRole:
 
     def test_saving_with_its_own_name_is_allowed(self, admin_client, role):
         # The duplicate check must not compare the role with itself
-        response = admin_client.patch(detail_url(role), {"name": role.name}, format="json")
+        response = admin_client.patch(
+            detail_url(role), {"name": role.name}, format="json"
+        )
 
         assert response.status_code == 200
 
     def test_renaming_to_an_existing_name_is_rejected(self, admin_client, role):
         other = baker.make(Role, name="Team Lead", department=role.department)
 
-        response = admin_client.patch(detail_url(other), {"name": role.name}, format="json")
+        response = admin_client.patch(
+            detail_url(other), {"name": role.name}, format="json"
+        )
 
         assert response.status_code == 400
 
