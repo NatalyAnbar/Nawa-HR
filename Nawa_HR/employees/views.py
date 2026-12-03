@@ -70,8 +70,12 @@ class EmployeeViewSet(BaseEmployeeViewSet):
             employee.status = models.Employee.Status.TERMINATED
             employee.termination_date = serializer.validated_data["termination_date"]
 
+            current_role = models.RoleAssignment.objects.get(employee=employee, ended_at__isnull=True)
+            current_role.ended_at = employee.termination_date
+
             employee.save(update_fields=["status", "termination_date"])
             employee.user.save(update_fields=["is_active"])
+            current_role.save(update_fields=["ended_at"])
 
         return Response(
             serializers.EmployeeSerializer(employee).data, status=status.HTTP_200_OK
