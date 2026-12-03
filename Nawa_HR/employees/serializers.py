@@ -62,8 +62,12 @@ class BaseEmployeeSerializer(PublicIdSerializer):
     termination_date = serializers.DateField(default=None)
 
     role = serializers.SlugRelatedField(
-        slug_field="public_id", queryset=models.Role.objects.all(), write_only=True
+        slug_field="public_id", 
+        queryset=models.Role.objects.all(), 
+        write_only=True
     )
+
+    current_role = serializers.SerializerMethodField()
 
     class Meta:
         model = models.Employee
@@ -75,9 +79,16 @@ class BaseEmployeeSerializer(PublicIdSerializer):
             "hire_date",
             "termination_date",
             "role",
+            "current_role",
         ]
         # Changed only through the terminate endpoint
         read_only_fields = ["status", "termination_date"]
+
+    def get_current_role(self, obj):
+        if curr_role := models.RoleAssignment.objects.filter(employee=obj, ended_at__isnull=True).first()
+            return {"role" : curr_role.role.name ,
+                    "department" : curr_role.role.department.name}
+        return None
 
     def validate_role(self, value):
         if value.access not in self.assignable_access:
