@@ -12,6 +12,9 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 from rest_framework.test import APIClient
+from model_bakery import baker
+
+from organization.models import Role
 
 User = get_user_model()
 
@@ -26,15 +29,6 @@ def anonymous_client():
     return APIClient()
 
 
-@pytest.fixture
-def superuser_client():
-    """A client logged in as a superuser, standing in for HR until roles exist."""
-    admin = User.objects.create_superuser(email="admin@nawa.com", password=PASSWORD)
-    client = APIClient()
-    client.force_authenticate(user=admin)
-    return client
-
-
 def link_params(message):
     """Return the uid and token from the link in an email."""
     url = re.search(r"https?://\S+", message.body).group()
@@ -42,11 +36,17 @@ def link_params(message):
     return params["uid"][0], params["token"][0]
 
 
+@pytest.fixture
+def developer_role():
+    return baker.make(Role, name="Backend Developer", access=Role.Access.EMPLOYEE)
+
+
 class TestOnboardingFlow:
     def test_hr_adds_employee_who_sets_password_and_logs_in(
         self,
         anonymous_client,
-        superuser_client,
+        hr_client,
+        developer_role,
         mailoutbox,
         django_capture_on_commit_callbacks,
     ):
@@ -55,18 +55,21 @@ class TestOnboardingFlow:
         email arrives, the employee sets a password from its link, and
         can then log in.
         """
+
         # HR adds the employee
         with django_capture_on_commit_callbacks(execute=True):
-            response = superuser_client.post(
+            response = hr_client.post(
                 reverse("employee-list"),
                 {
                     "user": {
                         "email": "sara@nawa.com",
                         "first_name": "Sara",
                         "last_name": "Haddad",
+                        "role":"Backend Developer"
                     },
                     "hire_date": "2026-11-01",
                     "employment_type": "employee",
+                    "role": str(developer_role.public_id)
                 },
                 format="json",
             )
@@ -103,13 +106,14 @@ class TestOnboardingFlow:
     def test_invite_link_works_only_once(
         self,
         anonymous_client,
-        superuser_client,
+        hr_client,
+        developer_role,
         mailoutbox,
         django_capture_on_commit_callbacks,
     ):
         """The link from the invite email can't be used a second time."""
         with django_capture_on_commit_callbacks(execute=True):
-            superuser_client.post(
+            hr_client.post(
                 reverse("employee-list"),
                 {
                     "user": {
@@ -119,6 +123,7 @@ class TestOnboardingFlow:
                     },
                     "hire_date": "2026-11-01",
                     "employment_type": "employee",
+                    "role": str(developer_role.public_id)
                 },
                 format="json",
             )

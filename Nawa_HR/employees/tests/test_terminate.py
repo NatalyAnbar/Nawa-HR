@@ -60,8 +60,8 @@ class TestTerminate:
 
     # --- Successful termination ---
 
-    def test_hr_terminates_employee(self, superuser_client, employee):
-        response = terminate(superuser_client, employee, today())
+    def test_hr_terminates_employee(self, hr_client, employee):
+        response = terminate(hr_client, employee, today())
 
         assert response.status_code == 200
         employee.refresh_from_db()
@@ -70,43 +70,43 @@ class TestTerminate:
         assert employee.termination_date == today()
         assert not employee.user.is_active
 
-    def test_response_shows_the_updated_employee(self, superuser_client, employee):
-        response = terminate(superuser_client, employee, today())
+    def test_response_shows_the_updated_employee(self, hr_client, employee):
+        response = terminate(hr_client, employee, today())
 
         assert response.data["status"] == Employee.Status.TERMINATED
         assert response.data["termination_date"] == today().isoformat()
 
     # --- Rejected termination ---
 
-    def test_future_date_is_rejected(self, superuser_client, employee):
-        response = terminate(superuser_client, employee, today() + timedelta(days=1))
+    def test_future_date_is_rejected(self, hr_client, employee):
+        response = terminate(hr_client, employee, today() + timedelta(days=1))
 
         assert response.status_code == 400
         assert "termination_date" in response.data
 
-    def test_date_before_hire_is_rejected(self, superuser_client, employee):
+    def test_date_before_hire_is_rejected(self, hr_client, employee):
         response = terminate(
-            superuser_client, employee, employee.hire_date - timedelta(days=1)
+            hr_client, employee, employee.hire_date - timedelta(days=1)
         )
 
         assert response.status_code == 400
         assert "termination_date" in response.data
 
-    def test_missing_date_is_rejected(self, superuser_client, employee):
-        response = superuser_client.post(terminate_url(employee), {}, format="json")
+    def test_missing_date_is_rejected(self, hr_client, employee):
+        response = hr_client.post(terminate_url(employee), {}, format="json")
 
         assert response.status_code == 400
         assert "termination_date" in response.data
 
-    def test_already_terminated_employee_is_rejected(self, superuser_client, employee):
-        terminate(superuser_client, employee, today())
+    def test_already_terminated_employee_is_rejected(self, hr_client, employee):
+        terminate(hr_client, employee, today())
 
-        response = terminate(superuser_client, employee, today())
+        response = terminate(hr_client, employee, today())
 
         assert response.status_code == 400
 
-    def test_rejected_termination_changes_nothing(self, superuser_client, employee):
-        terminate(superuser_client, employee, today() + timedelta(days=1))
+    def test_rejected_termination_changes_nothing(self, hr_client, employee):
+        terminate(hr_client, employee, today() + timedelta(days=1))
 
         employee.refresh_from_db()
         employee.user.refresh_from_db()
@@ -117,22 +117,22 @@ class TestTerminate:
     # --- After termination, the account is locked out ---
 
     def test_terminated_employee_cannot_log_in(
-        self, api_client, superuser_client, employee
+        self, api_client, hr_client, employee
     ):
-        terminate(superuser_client, employee, today())
+        terminate(hr_client, employee, today())
 
         response = login(api_client, employee.user.email)
 
         assert response.status_code == 401
 
     def test_old_access_token_stops_working(
-        self, api_client, superuser_client, employee
+        self, api_client, hr_client, employee
     ):
         access = login(api_client, employee.user.email).data["access"]
         api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
         assert api_client.get(reverse("me")).status_code == 200
 
-        terminate(superuser_client, employee, today())
+        terminate(hr_client, employee, today())
 
         # Simple JWT checks that the user is still active on every request
         assert api_client.get(reverse("me")).status_code == 401
