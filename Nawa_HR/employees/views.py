@@ -1,48 +1,61 @@
 from django.contrib.auth import get_user_model
 from django.db import transaction
-from rest_framework import permissions, status, viewsets
+from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from accounts import emails
 
 from . import models, serializers
+from .permissions import IsHR, IsAdmin
 
 User = get_user_model()
 
 
-class EmployeeViewSet(viewsets.ModelViewSet):
-    """
-    HR lists, views and updates employees.
-
-    Employees are never deleted: when someone leaves, HR terminates them
-    instead, so their records are kept.
-    """
+class BaseEmployeeViewSet(viewsets.ModelViewSet):
+    """Shared employee setup: creating an employee with their first role."""
 
     queryset = models.Employee.objects.select_related("user")
-    serializer_class = serializers.EmployeeSerializer
-    # Replaced by IsHR once roles exist
-    permission_classes = [permissions.IsAdminUser]
     # Employees are addressed by their public UUID, never the internal id
     lookup_field = "public_id"
     # POST comes with the create flow; DELETE never: employees are terminated
     http_method_names = ["get", "post", "patch", "head", "options"]
 
     def create(self, request, *args, **kwargs):
+        """
+        Create the user account, the employee and their first role
+        assignment together, then email the invite link.
+
+        All three rows are saved in one transaction, so a failure leaves
+        nothing behind. The email is sent only after the transaction commits.
+        """
+
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
         employee_data = serializer.validated_data
         user_data = employee_data.pop("user")
+        role = employee_data.pop("role")
 
         with transaction.atomic():
             user = User.objects.create_user(**user_data)
             employee = models.Employee.objects.create(user=user, **employee_data)
-            transaction.on_commit(lambda: emails.send_reset_password_mail(user))
+            models.RoleAssignment.objects.create(employee=employee, role=role, started_at=employee.hire_date)
+            transaction.on_commit(lambda: emails.send_invite_mail(user))
 
         return Response(
             self.get_serializer(employee).data, status=status.HTTP_201_CREATED
         )
+
+
+class EmployeeViewSet(BaseEmployeeViewSet):
+    """
+    HR hires into regular roles, and lists, views, updates and terminates
+    employees. Employees are never deleted, so their records are kept.
+    """
+
+    serializer_class = serializers.EmployeeSerializer
+    permission_classes = [IsHR]
 
     @action(methods=["post"], detail=True)
     def terminate(self, request, public_id):
@@ -62,10 +75,17 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             serializers.EmployeeSerializer(employee).data, status=status.HTTP_200_OK
         )
 
+    
+class AdminEmployeeViewSet(BaseEmployeeViewSet):
+    """The admin hires into HR and admin roles; HR manages them afterwards."""
+    
+    serializer_class = serializers.AdminEmployeeSerializer
+    permission_classes = [IsAdmin]
 
-class RoleAssignmentViewSet(viewsets.ModelViewSet):
+
+class BaseRoleAssignmentViewSet(viewsets.ModelViewSet):
     """
-    HR records the roles employees hold over time.
+    Records the roles employees hold over time.
 
     New roles are only added after an employee's latest one, so an
     employee's history never has overlapping periods. Assignments can't
@@ -73,13 +93,22 @@ class RoleAssignmentViewSet(viewsets.ModelViewSet):
     """
 
     # Every relation the serializer shows, fetched in the same query (avoids N+1)
-    queryset = models.RoleAssignment.objects.select_related(
-        "employee", "role__department"
-    )
-    serializer_class = serializers.RoleAssignmentSerializer
-    # Replaced by IsHR once roles exist
-    permission_classes = [permissions.IsAdminUser]
+    queryset = models.RoleAssignment.objects.select_related("employee", "role__department")
     # Assignments are addressed by their public UUID, never the internal id
     lookup_field = "public_id"
     # No PATCH: the overlap check only covers new assignments. No DELETE: history is kept.
     http_method_names = ["get", "post", "head", "options"]
+
+
+class RoleAssignmentViewSet(BaseRoleAssignmentViewSet):
+    """HR assigns regular roles to employees."""
+
+    serializer_class = serializers.RoleAssignmentSerializer
+    permission_classes = [IsHR]
+
+
+class AdminRoleAssignmentViewSet(BaseRoleAssignmentViewSet):
+    """The admin decides who holds HR and admin roles."""
+
+    serializer_class = serializers.AdminRoleAssignmentSerializer
+    permission_classes = [IsAdmin]
