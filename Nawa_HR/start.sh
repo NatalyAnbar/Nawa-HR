@@ -4,6 +4,11 @@
 # Stop at the first failing command, so a broken migration never goes live
 set -e
 
+# Create the admin only if the environment variable is set to true
+if [ "$CREATE_ADMIN" = "true" ]; then
+    python manage.py setup_admin --email "your_email@example.com" --first-name "Admin" --last-name "User"
+fi
+
 # Bring the database schema up to date
 python manage.py migrate --noinput
 
