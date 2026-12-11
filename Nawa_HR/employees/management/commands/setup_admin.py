@@ -19,7 +19,7 @@ class Command(BaseCommand):
         "role and an employee holding it, who gets an invite email to set a password. "
         "Run it once on a new database; the admin sets up everything else."
     )
-+
+
     def add_arguments(self, parser):
         parser.add_argument("--email", required=True, help="The admin's email address.")
         parser.add_argument("--first-name", required=True)
