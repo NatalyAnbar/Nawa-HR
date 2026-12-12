@@ -23,6 +23,13 @@ class BaseEmployeeViewSet(viewsets.ModelViewSet):
     # POST comes with the create flow; DELETE never: employees are terminated
     http_method_names = ["get", "post", "patch", "head", "options"]
 
+    def _safe_send_invite(self, user):
+        try:
+            emails.send_invite_mail(user)
+        except Exception as e:
+            print(f"Failed to send invite email to {user.email}: {e}")
+
+
     def create(self, request, *args, **kwargs):
         """
         Create the user account, the employee and their first role
@@ -45,7 +52,7 @@ class BaseEmployeeViewSet(viewsets.ModelViewSet):
             models.RoleAssignment.objects.create(
                 employee=employee, role=role, started_at=employee.hire_date
             )
-            transaction.on_commit(lambda: emails.send_invite_mail(user))
+            transaction.on_commit(lambda: self._safe_send_invite(user))
 
         return Response(
             self.get_serializer(employee).data, status=status.HTTP_201_CREATED
