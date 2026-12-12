@@ -51,12 +51,29 @@ INSTALLED_APPS = [
     "rest_framework_simplejwt",
     "rest_framework_simplejwt.token_blacklist",
     "drf_spectacular",
+    "anymail",
+
     # HR Apps
     "core",
     "accounts",
     "employees",
     "organization",
 ]
+
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Nawa HR API",
+    "DESCRIPTION": "API for managing HR operations...",
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+
+    "TAGS": [
+        {"name": "Authentication", "description": "Login, logout, me, change password, forget password."},
+        {"name": "Employees", "description": "Manage employee records, invites, termination, assignments"},
+        {"name": "Organization", "description": "Departments and roles management."},
+    ],
+}
+
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -104,7 +121,6 @@ SIMPLE_JWT = {
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
 
-DEFAULT_FROM_EMAIL = "no-reply@hr.local"
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "Nawa HR API",
@@ -160,6 +176,18 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 
+MAILERS = {
+    "default": {
+        "BACKEND": "anymail.backends.resend.EmailBackend",
+        "OPTIONS": {
+            "api_key": env("RESEND_API_KEY"),  
+        },
+    },
+}
+
+DEFAULT_FROM_EMAIL = "onboarding@resend.dev"
+
+
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/
 
@@ -197,11 +225,6 @@ MEDIA_ROOT = BASE_DIR / "media"
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    "default": {
-        "BACKEND": "django.core.mail.backends.console.EmailBackend",
-    },
-}
 
 
 if not DEBUG:
