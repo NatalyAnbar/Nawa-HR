@@ -3,6 +3,7 @@ from django.db import transaction
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from drf_spectacular.utils import extend_schema
 
 from accounts import emails
 
@@ -12,6 +13,7 @@ from .permissions import IsAdmin, IsHR
 User = get_user_model()
 
 
+@extend_schema(tags=["Employees"])
 class BaseEmployeeViewSet(viewsets.ModelViewSet):
     """Shared employee setup: creating an employee with their first role."""
 
@@ -50,6 +52,7 @@ class BaseEmployeeViewSet(viewsets.ModelViewSet):
         )
 
 
+@extend_schema(tags=["Employees"])
 class EmployeeViewSet(BaseEmployeeViewSet):
     """
     HR hires into regular roles, and lists, views, updates and terminates
@@ -84,6 +87,7 @@ class EmployeeViewSet(BaseEmployeeViewSet):
         )
 
 
+@extend_schema(tags=["Employees"])
 class AdminEmployeeViewSet(BaseEmployeeViewSet):
     """The admin hires into HR and admin roles; HR manages them afterwards."""
 
@@ -91,6 +95,7 @@ class AdminEmployeeViewSet(BaseEmployeeViewSet):
     permission_classes = [IsAdmin]
 
 
+@extend_schema(tags=["Employees"])
 class BaseRoleAssignmentViewSet(viewsets.ModelViewSet):
     """
     Records the roles employees hold over time.
@@ -110,6 +115,7 @@ class BaseRoleAssignmentViewSet(viewsets.ModelViewSet):
     http_method_names = ["get", "post", "head", "options"]
 
 
+@extend_schema(tags=["Employees"])
 class RoleAssignmentViewSet(BaseRoleAssignmentViewSet):
     """HR assigns regular roles to employees."""
 
@@ -117,6 +123,7 @@ class RoleAssignmentViewSet(BaseRoleAssignmentViewSet):
     permission_classes = [IsHR]
 
 
+@extend_schema(tags=["Employees"])
 class AdminRoleAssignmentViewSet(BaseRoleAssignmentViewSet):
     """The admin decides who holds HR and admin roles."""
 

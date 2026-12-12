@@ -1,10 +1,12 @@
 from rest_framework import viewsets
+from drf_spectacular.utils import extend_schema
 
 from employees.permissions import IsAdmin, IsHR
 
 from . import models, serializers
 
 
+@extend_schema(tags=["Organization"])
 class DepartmentViewSet(viewsets.ModelViewSet):
     """
     HR creates, lists, views and renames departments.
@@ -22,6 +24,7 @@ class DepartmentViewSet(viewsets.ModelViewSet):
     http_method_names = ["get", "post", "patch", "head", "options"]
 
 
+@extend_schema(tags=["Organization"])
 class RoleViewSet(viewsets.ModelViewSet):
     """
     HR creates, lists, views and updates roles.

@@ -2,6 +2,7 @@ from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.views import TokenObtainPairView
+from drf_spectacular.utils import extend_schema
 
 from . import emails
 from .models import User
@@ -12,8 +13,26 @@ from .serializers import (
     MeSerializer,
     ResetPasswordSerializer,
 )
+from rest_framework_simplejwt.views import (
+    TokenBlacklistView,
+    TokenRefreshView,
+)
 
 
+@extend_schema(tags=["Authentication"])
+class RefreshTokenView(TokenRefreshView):
+    pass
+
+
+@extend_schema(tags=["Authentication"])
+class LogoutTokenView(TokenBlacklistView):
+    pass
+
+
+@extend_schema(
+    description="Takes email and password, and returns Access and Refresh Tokens.",
+    tags=["Authentication"]
+)
 class LoginView(TokenObtainPairView):
     """
     Log in with email and password and get an access and refresh token.
@@ -26,6 +45,7 @@ class LoginView(TokenObtainPairView):
     throttle_scope = "login"
 
 
+@extend_schema(tags=["Authentication"])
 class ForgetPasswordView(generics.GenericAPIView):
     """Send a one-time password reset link to an active user's email address."""
 
@@ -45,6 +65,7 @@ class ForgetPasswordView(generics.GenericAPIView):
         )
 
 
+@extend_schema(tags=["Authentication"])
 class BasePasswordTokenView(generics.GenericAPIView):
     """Set a user's password from a one-time uid + token link."""
 
@@ -65,18 +86,21 @@ class BasePasswordTokenView(generics.GenericAPIView):
         )
 
 
+@extend_schema(tags=["Authentication"])
 class AcceptInviteView(BasePasswordTokenView):
     """Set an initial password from an invite link so the employee can log in."""
 
     serializer_class = AcceptInviteSerializer
 
 
+@extend_schema(tags=["Authentication"])
 class ResetPasswordView(BasePasswordTokenView):
     """Set a new password from a password reset link."""
 
     serializer_class = ResetPasswordSerializer
 
 
+@extend_schema(tags=["Authentication"])
 class MeView(generics.RetrieveUpdateAPIView):
     """
     Retrieve or partially update the authenticated user's profile.
@@ -96,6 +120,7 @@ class MeView(generics.RetrieveUpdateAPIView):
         return self.request.user
 
 
+@extend_schema(tags=["Authentication"])
 class ChangePasswordView(generics.UpdateAPIView):
     """
     Allow an authenticated user to change their current password.
