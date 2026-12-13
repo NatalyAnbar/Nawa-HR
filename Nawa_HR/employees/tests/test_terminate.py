@@ -79,13 +79,11 @@ class TestTerminate:
         assert employee.termination_date == today()
         assert not employee.user.is_active
 
-
     def test_response_shows_the_updated_employee(self, hr_client, employee):
         response = terminate(hr_client, employee, today())
 
         assert response.data["status"] == Employee.Status.TERMINATED
         assert response.data["termination_date"] == today().isoformat()
-
 
     def test_termination_ends_the_current_role(self, hr_client, employee):
         terminate(hr_client, employee, today())
