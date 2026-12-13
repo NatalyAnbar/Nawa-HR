@@ -31,7 +31,7 @@ class LogoutTokenView(TokenBlacklistView):
 
 @extend_schema(
     description="Takes email and password, and returns Access and Refresh Tokens.",
-    tags=["Authentication"]
+    tags=["Authentication"],
 )
 class LoginView(TokenObtainPairView):
     """

@@ -23,6 +23,13 @@ class Employee(PublicIdModel):
         EMPLOYEE = "employee", "Employee"
         CONTRACTOR = "contractor", "Contractor"
 
+    # Self-referencing FK: connects an employee to their direct manager.
+    # null=True is required for the top of the hierarchy (e.g., the CEO).
+    # on_delete=SET_NULL means if the manager leaves, their reports are not deleted.
+    manager = models.ForeignKey(
+        "self", on_delete=models.SET_NULL, null=True, related_name="employees"
+    )
+
     # Deleting the user deletes the employee, unless HR records protect it
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
@@ -54,7 +61,12 @@ class Employee(PublicIdModel):
             models.CheckConstraint(
                 condition=models.Q(hire_date__lt=models.F("termination_date")),
                 name="employee_hired_before_terminated",
-            )
+            ),
+            # Database-level constraint: the manager_id must not equal the employee's own id.
+            models.CheckConstraint(
+                condition=~models.Q(id=models.F("manager_id")),
+                name="employee_cannot_be_own_manager",
+            ),
         ]
 
 
