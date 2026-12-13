@@ -56,15 +56,20 @@ class BaseEmployeeSerializer(PublicIdSerializer):
     assignment; it isn't stored on the employee.
     """
 
+    manager = serializers.SlugRelatedField(
+        slug_field="public_id",
+        queryset=models.Employee.objects.all(),
+        write_only=True,
+        required=False,
+    )
+
     # Read-only for now: creating the user and employee together comes next
     user = UserSerializer()
 
     termination_date = serializers.DateField(default=None)
 
     role = serializers.SlugRelatedField(
-        slug_field="public_id", 
-        queryset=models.Role.objects.all(), 
-        write_only=True
+        slug_field="public_id", queryset=models.Role.objects.all(), write_only=True
     )
 
     current_role = serializers.SerializerMethodField()
@@ -73,6 +78,7 @@ class BaseEmployeeSerializer(PublicIdSerializer):
         model = models.Employee
         fields = [
             "id",
+            "manager",
             "user",
             "status",
             "employment_type",
@@ -85,9 +91,13 @@ class BaseEmployeeSerializer(PublicIdSerializer):
         read_only_fields = ["status", "termination_date"]
 
     def get_current_role(self, obj):
-        if curr_role := models.RoleAssignment.objects.filter(employee=obj, ended_at__isnull=True).first():
-            return {"role" : curr_role.role.name ,
-                    "department" : curr_role.role.department.name}
+        if curr_role := models.RoleAssignment.objects.filter(
+            employee=obj, ended_at__isnull=True
+        ).first():
+            return {
+                "role": curr_role.role.name,
+                "department": curr_role.role.department.name,
+            }
         return None
 
     def validate_role(self, value):
@@ -96,6 +106,18 @@ class BaseEmployeeSerializer(PublicIdSerializer):
                 "This kind of role can't be assigned here."
             )
         return value
+
+    def validate(self, attrs):
+        """Prevent an employee from being assigned as their own manager."""
+
+        # Get the employee's ID: from the instance (update) or from the payload (create)
+        employee_id = self.instance.id if self.instance else None
+
+        if attrs.get("manager") and employee_id and attrs["manager"].id == employee_id:
+            raise serializers.ValidationError(
+                "An employee cannot be their own manager."
+            )
+        return attrs
 
 
 class EmployeeSerializer(BaseEmployeeSerializer):

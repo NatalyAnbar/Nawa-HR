@@ -29,11 +29,13 @@ class BaseEmployeeViewSet(viewsets.ModelViewSet):
         except Exception as e:
             print(f"Failed to send invite email to {user.email}: {e}")
 
-
     def create(self, request, *args, **kwargs):
         """
         Create the user account, the employee and their first role
         assignment together, then email the invite link.
+
+        If no manager is provided in the request, it automatically assigns
+        the manager of the department (based on the role's department) to the new employee.
 
         All three rows are saved in one transaction, so a failure leaves
         nothing behind. The email is sent only after the transaction commits.
@@ -47,8 +49,27 @@ class BaseEmployeeViewSet(viewsets.ModelViewSet):
         role = employee_data.pop("role")
 
         with transaction.atomic():
+            # If no manager is provided, automatically assign the department's manager
+            if not employee_data.get("manager"):
+                department = role.department
+
+                # Find a current employee in the same department who has a manager
+                # and use their manager as the default for the new employee
+
+                default_manager_emp = models.Employee.objects.filter(
+                    assignments__ended_at__isnull=True,
+                    assignments__role__department=department,
+                    manager__isnull=False,
+                ).first()
+                manager = default_manager_emp.manager if default_manager_emp else None
+
+            else:
+                manager = employee_data.pop("manager")
+
             user = User.objects.create_user(**user_data)
-            employee = models.Employee.objects.create(user=user, **employee_data)
+            employee = models.Employee.objects.create(
+                user=user, manager=manager, **employee_data
+            )
             models.RoleAssignment.objects.create(
                 employee=employee, role=role, started_at=employee.hire_date
             )

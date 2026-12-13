@@ -39,7 +39,9 @@ class Command(BaseCommand):
         )
         # Someone may have created a role with this name but another access level
         if role.access != Role.Access.ADMIN:
-            raise CommandError(f'The role "{ROLE_NAME}" exists but doesn\'t give admin access.')
+            raise CommandError(
+                f'The role "{ROLE_NAME}" exists but doesn\'t give admin access.'
+            )
 
         today = timezone.localdate()
         with transaction.atomic():
@@ -50,9 +52,13 @@ class Command(BaseCommand):
                 last_name=options["last_name"],
             )
             employee = Employee.objects.create(user=user, hire_date=today)
-            RoleAssignment.objects.create(employee=employee, role=role, started_at=today)
+            RoleAssignment.objects.create(
+                employee=employee, role=role, started_at=today
+            )
             transaction.on_commit(lambda: emails.send_invite_mail(user), robust=True)
 
         self.stdout.write(
-            self.style.SUCCESS(f"Created the admin {email}. An invite email is on its way to set a password.")
+            self.style.SUCCESS(
+                f"Created the admin {email}. An invite email is on its way to set a password."
+            )
         )
