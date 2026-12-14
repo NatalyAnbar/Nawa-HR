@@ -58,6 +58,15 @@ class LeaveRequest(PublicIdModel):
     def __str__(self):
         return f"{self.employee} - {self.leave_type} ({self.started_at} to {self.ended_at})"
 
+    @property
+    def days(self):
+        """
+        Calculate the number of days for this leave request.
+        Includes both the start and end dates (inclusive).
+        """
+
+        return (self.ended_at - self.started_at).days + 1
+
 
 class LeaveBalance(PublicIdModel):
     """
