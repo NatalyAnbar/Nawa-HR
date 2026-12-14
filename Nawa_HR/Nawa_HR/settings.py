@@ -189,7 +189,7 @@ MAILERS = {
     },
 }
 
-DEFAULT_FROM_EMAIL = "onboarding@resend.dev"
+DEFAULT_FROM_EMAIL = "hr@natalycodes.com"
 
 
 # Internationalization
