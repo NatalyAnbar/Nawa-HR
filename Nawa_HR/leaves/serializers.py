@@ -32,20 +32,22 @@ class LeaveRequestSerializer(PublicIdSerializer):
         fields = ['employee', 'leave_type', 'status', 'reason', 'started_at', 'ended_at', 'days', 'created_at']
         read_only_fields = ['status', 'created_at']
 
+
     def validate(self, attrs):
         """
-        Validate that the start date is before or equal to the end date,
         Validate the leave request:
-        1. Ensure the employee has enough leave balance for the requested days.
-        2. Account for pending leave requests to prevent over-requesting.
+        1. Ensure the start date is before or equal to the end date.
+        2. Ensure the employee has enough leave balance for the requested days (accounting for pending requests).
+        3. Ensure there is no overlapping leave request (pending or approved) for the same period.
         """
-
+        # 1. Validate that start date is before or equal to end date
         if attrs['started_at'] > attrs['ended_at']:
             raise serializers.ValidationError("Start date must be before or equal to end date.")
 
         # Get the employee from the authenticated user
         employee = self.context['request'].user.employee
 
+        # 2. Validate leave balance
         # Sum the days of all pending leave requests for this employee and leave type
         pending_requests = models.LeaveRequest.objects.filter(
             employee=employee,
@@ -60,27 +62,35 @@ class LeaveRequestSerializer(PublicIdSerializer):
             leave_type=attrs['leave_type']
         ).first()
 
-        # If no balance exists, raise an error
         if not leave_balance:
             raise serializers.ValidationError(
                 "No leave balance found for this employee and leave type."
             )
 
-        # Calculate the total requested days (pending + new request)
+        # Calculate total requested days (pending + new request)
         total_requested = pending_days + attrs['days']
 
-        # If the total requested days exceed the available balance, reject the request
         if total_requested > leave_balance.days:
             raise serializers.ValidationError(
                 "Insufficient leave balance for this request."
             )
 
-        return attrs
+        # 3. Validate overlapping leave requests
+        # Check for any existing pending or approved requests that overlap with the new request
+        overlapping_requests = models.LeaveRequest.objects.filter(
+            employee=employee,
+            status__in=[
+                models.LeaveRequest.Status.PENDING,
+                models.LeaveRequest.Status.APPROVED
+            ],
+            started_at__lte=attrs['ended_at'],
+            ended_at__gte=attrs['started_at']
+        )
 
-
-
-        def validate(self, attrs):
-
+        if overlapping_requests.exists():
+            raise serializers.ValidationError(
+                "There is an overlapping leave request for this period."
+            )
 
         return attrs
 
