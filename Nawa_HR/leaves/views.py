@@ -141,6 +141,32 @@ class LeaveRequestViewSet(viewsets.ModelViewSet):
         )
 
 
+@action(methods=['post'], detail=True)
+def cancel(self, request, public_id=None):
+    """
+    Cancel a leave request.
+    Only the employee who created the request can cancel it, and only if it's still pending.
+    """
+    leave_request = self.get_object()
+    employee = self.request.user.employee
+
+    # Only pending requests can be cancelled
+    if leave_request.status != models.LeaveRequest.Status.PENDING:
+        raise ValidationError("Only pending leave requests can be cancelled.")
+
+    # Only the owner can cancel their own request
+    if leave_request.employee != employee:
+        raise PermissionDenied("You can only cancel your own leave requests.")
+
+    leave_request.status = models.LeaveRequest.Status.CANCELLED
+    leave_request.save(update_fields=['status'])
+
+    return Response(
+        self.get_serializer(leave_request).data,
+        status=status.HTTP_200_OK
+    )
+
+        
 class LeaveBalanceViewSet(viewsets.ModelViewSet):
     """
     ViewSet for managing employee leave balances.

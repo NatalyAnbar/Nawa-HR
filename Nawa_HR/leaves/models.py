@@ -25,6 +25,7 @@ class LeaveRequest(PublicIdModel):
         PENDING = 'Pending', 'pending'
         APPROVED = 'Approved', 'approved'
         REJECTED = 'Rejected', 'rejected'
+        CANCELLED = 'Cancelled', 'cancelled'
 
     employee = models.ForeignKey(
         Employee,
@@ -64,7 +65,6 @@ class LeaveRequest(PublicIdModel):
         Calculate the number of days for this leave request.
         Includes both the start and end dates (inclusive).
         """
-
         return (self.ended_at - self.started_at).days + 1
 
 
