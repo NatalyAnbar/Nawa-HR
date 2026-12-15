@@ -8,6 +8,7 @@ from . import serializers, models
 from employees.models import RoleAssignment
 from employees.permissions import IsHR
 from organization.models import Role
+from . import emails
 
 
 class LeaveTypeViewSet(viewsets.ModelViewSet):
@@ -72,14 +73,16 @@ class LeaveRequestViewSet(viewsets.ModelViewSet):
 
 
     @action(methods=['post'], detail=True)
-    def approve(self, public_id=None):
+    def approve(self, request, public_id=None):
         """
         Approve a leave request.
         Only the direct manager of the requesting employee can approve.
+        Sends an approval email to the employee after the transaction commits.
         """
         leave_request = self.get_object()
         employee = leave_request.employee
         request_days = leave_request.days
+        leave_type = leave_request.leave_type
 
         with transaction.atomic():
             # Ensure the logged-in user is the direct manager
@@ -92,19 +95,28 @@ class LeaveRequestViewSet(viewsets.ModelViewSet):
             # Deduct the requested days from the employee's leave balance
             models.LeaveBalance.objects.filter(
                 employee=employee,
-                leave_type=leave_request.leave_type
+                leave_type=leave_type
             ).update(days=F('days') - request_days)
+
+            # Send the email only after the transaction commits successfully
+            transaction.on_commit(lambda: emails.send_leave_approval_email(employee.user.email,
+                                                                           leave_type,
+                                                                           leave_request.started_at,
+                                                                           leave_request.ended_at,
+                                                                           request_days))
 
         return Response(
             self.get_serializer(leave_request).data,
             status=status.HTTP_200_OK
         )
 
+
     @action(methods=['post'], detail=True)
-    def reject(self, public_id=None):
+    def reject(self, request, public_id=None):
         """
         Reject a leave request.
         Only the direct manager of the requesting employee can reject.
+        Sends a rejection email to the employee.
         """
         leave_request = self.get_object()
         employee = leave_request.employee
@@ -115,6 +127,13 @@ class LeaveRequestViewSet(viewsets.ModelViewSet):
 
         leave_request.status = models.LeaveRequest.Status.REJECTED
         leave_request.save(update_fields=['status'])
+
+        # Send the rejection email directly (no transaction needed)
+        emails.send_leave_approval_email(employee.user.email,
+                                            leave_request.leave_type,
+                                            leave_request.started_at,
+                                            leave_request.ended_at,
+                                            leave_request.days)
 
         return Response(
             self.get_serializer(leave_request).data,
