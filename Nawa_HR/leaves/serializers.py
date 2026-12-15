@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from leaves.utils import calculate_working_days
 from core.serializers import PublicIdSerializer
 from leaves import models
 from employees.models import Employee
@@ -9,7 +10,7 @@ class LeaveTypeSerializer(PublicIdSerializer):
     """Serializer for leave types (Annual, Sick)."""
     class Meta:
         model = models.LeaveType
-        fields = ['name', 'max_days_per_year', 'is_paid']
+        fields = ['id', 'name', 'max_days_per_year', 'is_paid']
 
 
 class LeaveRequestSerializer(PublicIdSerializer):
@@ -29,7 +30,7 @@ class LeaveRequestSerializer(PublicIdSerializer):
 
     class Meta:
         model = models.LeaveRequest
-        fields = ['employee', 'leave_type', 'status', 'reason', 'started_at', 'ended_at', 'days', 'created_at']
+        fields = ['id', 'employee', 'leave_type', 'status', 'reason', 'started_at', 'ended_at', 'working_days', 'created_at']
         read_only_fields = ['status', 'created_at']
 
 
@@ -54,7 +55,7 @@ class LeaveRequestSerializer(PublicIdSerializer):
             leave_type=attrs['leave_type'],
             status=models.LeaveRequest.Status.PENDING
         )
-        pending_days = sum(request.days for request in pending_requests)
+        pending_days = sum(request.working_days for request in pending_requests)
 
         # Get the current leave balance for this employee and leave type
         leave_balance = models.LeaveBalance.objects.filter(
@@ -68,7 +69,8 @@ class LeaveRequestSerializer(PublicIdSerializer):
             )
 
         # Calculate total requested days (pending + new request)
-        total_requested = pending_days + attrs['days']
+        requested_days = calculate_working_days(attrs['started_at'], attrs['ended_at'])
+        total_requested = pending_days + requested_days
 
         if total_requested > leave_balance.days:
             raise serializers.ValidationError(
@@ -111,7 +113,7 @@ class LeaveBalanceSerializer(PublicIdSerializer):
 
     class Meta:
         model = models.LeaveBalance
-        fields = ['employee', 'leave_type', 'year', 'days']
+        fields = ['id', 'employee', 'leave_type', 'year', 'days']
 
     def validate(self, attrs):
         """
@@ -142,7 +144,7 @@ class RoleLeaveAllowanceSerializer(PublicIdSerializer):
 
     class Meta:
         model = models.RoleLeaveAllowance
-        fields = ['role', 'leave_type', 'days']
+        fields = ['id', 'role', 'leave_type', 'days']
 
     def validate(self, attrs):
         """

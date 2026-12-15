@@ -1,5 +1,6 @@
 from django.db import models
 from django.db.models import F
+from leaves.utils import calculate_working_days
 from core.models import PublicIdModel
 from employees.models import Employee
 from organization.models import Role
@@ -59,13 +60,13 @@ class LeaveRequest(PublicIdModel):
     def __str__(self):
         return f"{self.employee} - {self.leave_type} ({self.started_at} to {self.ended_at})"
 
+
     @property
-    def days(self):
+    def working_days(self):
         """
-        Calculate the number of days for this leave request.
-        Includes both the start and end dates (inclusive).
+        Calculate the number of working days for this leave request.    
         """
-        return (self.ended_at - self.started_at).days + 1
+        return calculate_working_days(self.started_at, self.ended_at)
 
 
 class LeaveBalance(PublicIdModel):

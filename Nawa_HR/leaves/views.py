@@ -1,5 +1,6 @@
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.exceptions import PermissionDenied
 from django.db.models import F
 from rest_framework.response import Response
@@ -81,10 +82,15 @@ class LeaveRequestViewSet(viewsets.ModelViewSet):
         """
         leave_request = self.get_object()
         employee = leave_request.employee
-        request_days = leave_request.days
+        request_days = leave_request.working_days
         leave_type = leave_request.leave_type
 
         with transaction.atomic():
+            
+            # Only pending requests can be approved
+            if leave_request.status != models.LeaveRequest.Status.PENDING:
+                raise ValidationError("Only pending leave requests can be approved.")
+        
             # Ensure the logged-in user is the direct manager
             if employee.manager != self.request.user.employee:
                 raise PermissionDenied("You are not the direct manager of this employee.")
@@ -121,6 +127,10 @@ class LeaveRequestViewSet(viewsets.ModelViewSet):
         leave_request = self.get_object()
         employee = leave_request.employee
 
+        # Only pending requests can be rejected
+        if leave_request.status != models.LeaveRequest.Status.PENDING:
+            raise ValidationError("Only pending leave requests can be rejected.")
+
         # Ensure the logged-in user is the direct manager
         if employee.manager != self.request.user.employee:
             raise PermissionDenied("You are not the direct manager of this employee.")
@@ -128,12 +138,12 @@ class LeaveRequestViewSet(viewsets.ModelViewSet):
         leave_request.status = models.LeaveRequest.Status.REJECTED
         leave_request.save(update_fields=['status'])
 
-        # Send the rejection email directly (no transaction needed)
-        emails.send_leave_approval_email(employee.user.email,
+        # Send the rejection email directly 
+        emails.send_leave_rejection_email(employee.user.email,
                                             leave_request.leave_type,
                                             leave_request.started_at,
                                             leave_request.ended_at,
-                                            leave_request.days)
+                                            leave_request.working_days)
 
         return Response(
             self.get_serializer(leave_request).data,
@@ -141,30 +151,37 @@ class LeaveRequestViewSet(viewsets.ModelViewSet):
         )
 
 
-@action(methods=['post'], detail=True)
-def cancel(self, request, public_id=None):
-    """
-    Cancel a leave request.
-    Only the employee who created the request can cancel it, and only if it's still pending.
-    """
-    leave_request = self.get_object()
-    employee = self.request.user.employee
+    @action(methods=['post'], detail=True)
+    def cancel(self, request, public_id=None):
+        """
+        Cancel a leave request.
+        Only the employee who created the request can cancel it, and only if it's still pending.
+        """
+        leave_request = self.get_object()
+        employee = self.request.user.employee
 
-    # Only pending requests can be cancelled
-    if leave_request.status != models.LeaveRequest.Status.PENDING:
-        raise ValidationError("Only pending leave requests can be cancelled.")
+        # Only pending requests can be cancelled
+        if leave_request.status != models.LeaveRequest.Status.PENDING:
+            raise ValidationError("Only pending leave requests can be cancelled.")
 
-    # Only the owner can cancel their own request
-    if leave_request.employee != employee:
-        raise PermissionDenied("You can only cancel your own leave requests.")
+        # Only the owner can cancel their own request
+        if leave_request.employee != employee:
+            raise PermissionDenied("You can only cancel your own leave requests.")
 
-    leave_request.status = models.LeaveRequest.Status.CANCELLED
-    leave_request.save(update_fields=['status'])
+        leave_request.status = models.LeaveRequest.Status.CANCELLED
+        leave_request.save(update_fields=['status'])
 
-    return Response(
-        self.get_serializer(leave_request).data,
-        status=status.HTTP_200_OK
-    )
+        # Send the canellation email directly 
+        emails.send_leave_cancellation_email(employee.user.email,
+                                            leave_request.leave_type,
+                                            leave_request.started_at,
+                                            leave_request.ended_at,
+                                            leave_request.working_days)
+
+        return Response(
+            self.get_serializer(leave_request).data,
+            status=status.HTTP_200_OK
+        )
 
         
 class LeaveBalanceViewSet(viewsets.ModelViewSet):
