@@ -10,15 +10,15 @@ class Command(BaseCommand):
         # 1. Leave types
         annual, _ = LeaveType.objects.get_or_create(
             name="Annual",
-            defaults={"max_days_per_year": 21, "is_paid": True},
+            defaults={"is_paid": True},
         )
         sick, _ = LeaveType.objects.get_or_create(
             name="Sick",
-            defaults={"max_days_per_year": 14, "is_paid": True},
+            defaults={"is_paid": True},
         )
         unpaid, _ = LeaveType.objects.get_or_create(
             name="Unpaid",
-            defaults={"max_days_per_year": 30, "is_paid": False},
+            defaults={"is_paid": False},
         )
 
         # 2. Departments

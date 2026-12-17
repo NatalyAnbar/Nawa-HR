@@ -11,7 +11,6 @@ class LeaveType(PublicIdModel):
     Represents a type of leave (Annual, Sick, Unpaid).
     """
     name = models.CharField(max_length=100)
-    max_days_per_year = models.PositiveIntegerField(help_text="Maximum allowed days per year")
     is_paid = models.BooleanField(default=False)
 
     def __str__(self):
