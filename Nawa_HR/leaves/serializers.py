@@ -10,7 +10,7 @@ class LeaveTypeSerializer(PublicIdSerializer):
     """Serializer for leave types (Annual, Sick)."""
     class Meta:
         model = models.LeaveType
-        fields = ['id', 'name', 'max_days_per_year', 'is_paid']
+        fields = ['id', 'name', 'is_paid']
 
 
 class LeaveRequestSerializer(PublicIdSerializer):

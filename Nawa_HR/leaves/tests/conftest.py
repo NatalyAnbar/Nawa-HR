@@ -32,8 +32,8 @@ def setup_data():
     RoleAssignment.objects.create(employee=employee_emp, role=employee_role, started_at="2023-01-01")
 
     # 4. Leave Types & Balances
-    annual_leave = LeaveType.objects.create(name="Annual", max_days_per_year=21, is_paid=True)
-    sick_leave = LeaveType.objects.create(name="Sick", max_days_per_year=14, is_paid=True)
+    annual_leave = LeaveType.objects.create(name="Annual", is_paid=True)
+    sick_leave = LeaveType.objects.create(name="Sick", is_paid=True)
 
     LeaveBalance.objects.create(employee=employee_emp, leave_type=annual_leave, year=2026, days=21)
     LeaveBalance.objects.create(employee=employee_emp, leave_type=sick_leave, year=2026, days=14)
