@@ -21,4 +21,4 @@ class EmployeeAdmin(admin.ModelAdmin):
 
 @admin.register(RoleAssignment)
 class RoleAssignmentAdmin(admin.ModelAdmin):
-    fields = ["employee", "department", "started_at", "ended_at"]
+    fields = ["employee", "role", "started_at", "ended_at"]
