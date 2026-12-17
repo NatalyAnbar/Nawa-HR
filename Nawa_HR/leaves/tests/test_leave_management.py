@@ -9,13 +9,13 @@ from leaves.models import LeaveBalance
 class TestLeaveType:
     def test_hr_can_create_leave_type(self, hr_client):
         url = reverse('leavetype-list')
-        payload = {"name": "Unpaid", "max_days_per_year": 30, "is_paid": False}
+        payload = {"name": "Unpaid", "is_paid": False}
         response = hr_client.post(url, payload, format='json')
         assert response.status_code == status.HTTP_201_CREATED
 
     def test_employee_cannot_create_leave_type(self, employee_client):
         url = reverse('leavetype-list')
-        payload = {"name": "Unpaid", "max_days_per_year": 30, "is_paid": False}
+        payload = {"name": "Unpaid", "is_paid": False}
         response = employee_client.post(url, payload, format='json')
         assert response.status_code == status.HTTP_403_FORBIDDEN
 
