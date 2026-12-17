@@ -9,6 +9,11 @@ if [ "$CREATE_ADMIN" = "true" ]; then
     python manage.py setup_admin --email "natalyalanbar7@gmail.com" --first-name "Nataly" --last-name "Alanbar"
 fi
 
+# Run seed only if CREATE_LEAVE_ALLOWANCE_SEED=true (first deploy / manual trigger).
+if [ "$CREATE_LEAVE_ALLOWNCE_SEED" = "true" ]; then
+    python manage.py seed_leave_allowances
+fi
+
 # Bring the database schema up to date
 python manage.py migrate --noinput
 
