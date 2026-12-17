@@ -8,6 +8,7 @@ from drf_spectacular.utils import extend_schema
 from accounts import emails
 
 from . import models, serializers
+from leaves.models import RoleLeaveAllowance, LeaveBalance
 from .permissions import IsAdmin, IsHR
 
 User = get_user_model()
@@ -73,6 +74,16 @@ class BaseEmployeeViewSet(viewsets.ModelViewSet):
             models.RoleAssignment.objects.create(
                 employee=employee, role=role, started_at=employee.hire_date
             )
+
+            # Initialize leave balances based on the role's allowed leave types
+            role_leave_allowences = RoleLeaveAllowance.objects.filter(role=role)
+
+            for allownce in role_leave_allowences:
+                LeaveBalance.objects.get_or_create(employee=employee,
+                                            leave_type=allownce.leave_type,
+                                            year=employee.hire_date.year, 
+                                            defaults={'days': allowance.days})
+            
             transaction.on_commit(lambda: self._safe_send_invite(user))
 
         return Response(
