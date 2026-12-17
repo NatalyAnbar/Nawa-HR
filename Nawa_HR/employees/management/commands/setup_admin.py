@@ -27,9 +27,6 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         email = options["email"].lower()
-        # Safe to run twice: an existing account is never touched
-        if User.objects.filter(email=email).exists():
-            raise CommandError(f"A user with the email {email} already exists.")
 
         department, _ = Department.objects.get_or_create(name=DEPARTMENT_NAME)
         role, _ = Role.objects.get_or_create(
@@ -46,11 +43,21 @@ class Command(BaseCommand):
         today = timezone.localdate()
         with transaction.atomic():
             # No password given, so the account gets an unusable one
-            user = User.objects.create_user(
+            user, created = User.objects.get_or_create(
                 email=email,
-                first_name=options["first_name"],
-                last_name=options["last_name"],
+                defaults={
+                    "first_name": options["first_name"],
+                    "last_name": options["last_name"],
+                    "is_staff": True,
+                    "is_superuser": True,
+                },
             )
+
+            if not created:
+                user.is_staff = True
+                user.is_superuser = True
+                user.save(update_fields=["is_staff", "is_superuser"])
+
             employee = Employee.objects.create(user=user, hire_date=today)
             RoleAssignment.objects.create(
                 employee=employee, role=role, started_at=today
