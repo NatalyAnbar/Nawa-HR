@@ -78,9 +78,9 @@ class BaseEmployeeViewSet(viewsets.ModelViewSet):
             # Initialize leave balances based on the role's allowed leave types
             role_leave_allowences = RoleLeaveAllowance.objects.filter(role=role)
 
-            for allownce in role_leave_allowences:
+            for allowance in role_leave_allowences:
                 LeaveBalance.objects.get_or_create(employee=employee,
-                                            leave_type=allownce.leave_type,
+                                            leave_type=allowance.leave_type,
                                             year=employee.hire_date.year, 
                                             defaults={'days': allowance.days})
             
