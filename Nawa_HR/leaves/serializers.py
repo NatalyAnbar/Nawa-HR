@@ -18,19 +18,21 @@ class LeaveRequestSerializer(PublicIdSerializer):
     Serializer for leave requests.
     The employee field is read-only and will be populated from the authenticated user.
     """
-    employee = serializers.SlugRelatedField(
-        slug_field='public_id',
-        read_only=True
+    employee = serializers.CharField(source="employee.user.email", read_only=True)
+
+    in_leave_type = serializers.SlugRelatedField(
+        slug_field="public_id",
+        queryset=models.LeaveType.objects.all(),
+        source="leave_type",
+        write_only=True
     )
-    leave_type = serializers.SlugRelatedField(
-        slug_field='public_id',
-        queryset=models.LeaveType.objects.all()
-    )
+    out_leave_type = serializers.CharField(source="leave_type.name", read_only=True)
+
     reason = serializers.CharField(required=False, allow_blank=True)
 
     class Meta:
         model = models.LeaveRequest
-        fields = ['id', 'employee', 'leave_type', 'status', 'reason', 'started_at', 'ended_at', 'working_days', 'created_at']
+        fields = ['id', 'employee', 'in_leave_type', 'out_leave_type', 'status', 'reason', 'started_at', 'ended_at', 'working_days', 'created_at']
         read_only_fields = ['status', 'created_at']
 
 
@@ -102,18 +104,25 @@ class LeaveBalanceSerializer(PublicIdSerializer):
     Serializer for employee leave balances.
     Ensures no duplicate balance exists for the same employee, leave type, and year.
     """
-    employee = serializers.SlugRelatedField(
+    in_employee = serializers.SlugRelatedField(
         slug_field='public_id',
-        queryset=Employee.objects.all()
+        queryset=Employee.objects.all(),
+        source='employee',
+        write_only=True
     )
-    leave_type = serializers.SlugRelatedField(
+    out_employee = serializers.CharField(source='employee.user.email', read_only=True)
+
+    in_leave_type = serializers.SlugRelatedField(
         slug_field='public_id',
-        queryset=models.LeaveType.objects.all()
+        queryset=models.LeaveType.objects.all(),
+        source='leave_type',
+        write_only=True
     )
+    out_leave_type = serializers.CharField(source='leave_type.name', read_only=True)
 
     class Meta:
         model = models.LeaveBalance
-        fields = ['id', 'employee', 'leave_type', 'year', 'days']
+        fields = ['id', 'in_employee', 'out_employee', 'in_leave_type', 'out_leave_type', 'year', 'days']
 
     def validate(self, attrs):
         """
@@ -133,18 +142,25 @@ class RoleLeaveAllowanceSerializer(PublicIdSerializer):
     Serializer for role-based leave allowances.
     Ensures no duplicate allowance exists for the same role and leave type.
     """
-    role = serializers.SlugRelatedField(
+    in_role = serializers.SlugRelatedField(
         slug_field='public_id',
-        queryset=Role.objects.all()
+        queryset=Role.objects.all(),
+        source='role',
+        write_only=True
     )
-    leave_type = serializers.SlugRelatedField(
+    out_role = serializers.CharField(source='role.name', read_only=True)
+
+    in_leave_type = serializers.SlugRelatedField(
         slug_field='public_id',
-        queryset=models.LeaveType.objects.all()
+        queryset=models.LeaveType.objects.all(),
+        source='leave_type',
+        write_only=True
     )
+    out_leave_type = serializers.CharField(source='leave_type.name', read_only=True)
 
     class Meta:
         model = models.RoleLeaveAllowance
-        fields = ['id', 'role', 'leave_type', 'days']
+        fields = ['id', 'in_role', 'out_role', 'in_leave_type', 'out_leave_type', 'days']
 
     def validate(self, attrs):
         """

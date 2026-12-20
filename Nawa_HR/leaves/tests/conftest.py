@@ -77,7 +77,7 @@ def employee_client(setup_data):
 def leave_request_payload():
     def _generate(leave_type_public_id, started_at, ended_at, reason="Vacation"):
         return {
-            "leave_type": leave_type_public_id,
+            "in_leave_type": leave_type_public_id,  
             "started_at": started_at,
             "ended_at": ended_at,
             "reason": reason,

@@ -85,7 +85,7 @@ class TestLeaveRequestFlow:
         response = employee_client.post(
             reverse("leaverequest-list"),
             {
-                "leave_type": str(leave_setup["annual_leave"].public_id),
+                "in_leave_type": str(leave_setup["annual_leave"].public_id),
                 "started_at": "2026-12-20",
                 "ended_at": "2026-12-22",
                 "reason": "Vacation",

@@ -19,7 +19,7 @@ def detail_url(role):
 
 
 def role_data(department, name="Manager"):
-    return {"name": name, "department": str(department.public_id)}
+    return {"name": name, "in_department": str(department.public_id)}
 
 
 @pytest.fixture
@@ -51,9 +51,11 @@ class TestCreateRole:
         response = admin_client.post(list_url(), role_data(department), format="json")
 
         assert response.status_code == 201
-        role = Role.objects.get(public_id=response.data["id"])
-        assert role.name == "Manager"
-        assert role.department == department
+        created_role = Role.objects.get(public_id=response.data["id"])
+        assert created_role.name == "Manager"
+        assert created_role.department == department
+        assert response.data["out_department"] == department.name
+        assert "in_department" not in response.data
 
     def test_new_role_has_employee_access_by_default(self, admin_client, department):
         response = admin_client.post(list_url(), role_data(department), format="json")
@@ -63,13 +65,14 @@ class TestCreateRole:
             == Role.Access.EMPLOYEE
         )
 
-    def test_response_uses_public_ids_only(self, admin_client, department):
+    def test_response_uses_public_id_and_department_name(self, admin_client, department):
         response = admin_client.post(list_url(), role_data(department), format="json")
 
-        role = Role.objects.get(name="Manager", department=department)
+        created_role = Role.objects.get(name="Manager", department=department)
         data = response.json()
-        assert data["id"] == str(role.public_id)
-        assert data["department"] == str(department.public_id)
+        assert data["id"] == str(created_role.public_id)
+        assert data["out_department"] == department.name
+        assert "department" not in data
 
     def test_duplicate_name_in_same_department_is_rejected(self, admin_client, role):
         response = admin_client.post(
@@ -87,18 +90,19 @@ class TestCreateRole:
         response = admin_client.post(list_url(), role_data(finance), format="json")
 
         assert response.status_code == 201
+        assert response.data["out_department"] == "Finance"
         assert Role.objects.filter(name=role.name).count() == 2
 
     def test_unknown_department_is_rejected(self, admin_client):
         payload = {
             "name": "Manager",
-            "department": "00000000-0000-0000-0000-000000000000",
+            "in_department": "00000000-0000-0000-0000-000000000000",
         }
 
         response = admin_client.post(list_url(), payload, format="json")
 
         assert response.status_code == 400
-        assert "department" in response.data
+        assert "in_department" in response.data
 
     def test_invalid_access_is_rejected(self, admin_client, department):
         payload = {**role_data(department), "access": "boss"}
@@ -118,9 +122,9 @@ class TestUpdateRole:
         assert response.status_code == 200
         role.refresh_from_db()
         assert role.name == "Team Lead"
+        assert response.data["out_department"] == role.department.name
 
     def test_saving_with_its_own_name_is_allowed(self, admin_client, role):
-        # The duplicate check must not compare the role with itself
         response = admin_client.patch(
             detail_url(role), {"name": role.name}, format="json"
         )

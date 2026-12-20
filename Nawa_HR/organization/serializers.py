@@ -22,19 +22,21 @@ class RoleSerializer(PublicIdSerializer):
     included for display.
     """
 
-    department = serializers.SlugRelatedField(
+    in_department = serializers.SlugRelatedField(
         slug_field="public_id",
         queryset=models.Department.objects.all(),
+        source="department",
+        write_only=True
     )
-    department_name = serializers.CharField(source="department.name", read_only=True)
+    out_department = serializers.CharField(source="department.name", read_only=True)
 
     class Meta:
         model = models.Role
-        fields = ["id", "name", "department", "department_name", "access"]
+        fields = ["id", "name", "in_department", "out_department", "access"]
         validators = [
             UniqueTogetherValidator(
                 queryset=models.Role.objects.all(),
-                fields=["department", "name"],
+                fields=["in_department", "name"],
                 message="This department already has a role with this name.",
             ),
         ]

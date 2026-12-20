@@ -1,7 +1,6 @@
 import pytest
 from django.urls import reverse
 from model_bakery import baker
-from rest_framework import status
 
 from accounts.models import User
 from employees.models import Employee, RoleAssignment
@@ -18,7 +17,7 @@ def invite_data(role, email="test@nawa.com", **extra_fields):
         },
         "employment_type": "employee",
         "hire_date": "2026-11-01",
-        "role": str(role.public_id),
+        "role": str(role.public_id),  
     } | extra_fields
 
 
@@ -26,7 +25,6 @@ def invite_data(role, email="test@nawa.com", **extra_fields):
 class TestManagerAssignment:
     def test_create_employee_with_auto_manager(self, admin_client):
         """Test that an employee gets the department manager automatically."""
-
         manager_user = User.objects.create_user(
             email="ahmad@gmail.com", first_name="Ahmad", last_name="Essa"
         )
@@ -44,13 +42,12 @@ class TestManagerAssignment:
             url, invite_data(role, email="new.hire@nawa.com"), format="json"
         )
 
-        assert response.status_code == 201
+        assert response.status_code == 201, response.data
         new_employee = Employee.objects.get(user__email="new.hire@nawa.com")
         assert new_employee.manager == manager_employee
 
     def test_create_employee_with_custom_manager(self, admin_client):
         """Test that a manually provided manager overrides the auto-assignment."""
-
         url = reverse("admin-employee-list")
 
         role = baker.make(Role, access=Role.Access.ADMIN)
@@ -62,17 +59,16 @@ class TestManagerAssignment:
 
         response = admin_client.post(
             url,
-            invite_data(role, manager=manager_employee.public_id),
+            invite_data(role, input_manager=str(manager_employee.public_id)),
             format="json",
         )
 
-        assert response.status_code == 201
+        assert response.status_code == 201, response.data
         new_employee = Employee.objects.get(user__email="test@nawa.com")
         assert new_employee.manager == manager_employee
 
     def test_prevent_employee_being_own_manager(self, admin_client):
         """Test that an employee cannot be assigned as their own manager on update."""
-
         emp_user = User.objects.create_user(
             email="self.manager@gmail.com", first_name="Self", last_name="Manager"
         )
@@ -80,14 +76,13 @@ class TestManagerAssignment:
 
         url = reverse("admin-employee-detail", kwargs={"public_id": emp.public_id})
         response = admin_client.patch(
-            url, {"manager": str(emp.public_id)}, format="json"
+            url, {"input_manager": str(emp.public_id)}, format="json"
         )
-        print(response.data)
-        assert response.status_code == 400
+
+        assert response.status_code == 400, response.data
 
     def test_create_employee_with_no_manager_in_dept(self, admin_client):
         """Test that if no manager exists in the department, manager is set to None."""
-
         url = reverse("admin-employee-list")
 
         role = baker.make(Role, access=Role.Access.ADMIN)
@@ -96,6 +91,6 @@ class TestManagerAssignment:
             url, invite_data(role, email="test@nawa.com"), format="json"
         )
 
-        assert response.status_code == 201
+        assert response.status_code == 201, response.data
         new_employee = Employee.objects.get(user__email="test@nawa.com")
         assert new_employee.manager is None

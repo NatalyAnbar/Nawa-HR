@@ -56,12 +56,15 @@ class BaseEmployeeSerializer(PublicIdSerializer):
     assignment; it isn't stored on the employee.
     """
 
-    manager = serializers.SlugRelatedField(
+    input_manager = serializers.SlugRelatedField(
         slug_field="public_id",
         queryset=models.Employee.objects.all(),
+        source='manager',
         write_only=True,
         required=False,
     )
+
+    output_manager = serializers.CharField(source="manager.user.email", read_only=True)
 
     # Read-only for now: creating the user and employee together comes next
     user = UserSerializer()
@@ -78,7 +81,8 @@ class BaseEmployeeSerializer(PublicIdSerializer):
         model = models.Employee
         fields = [
             "id",
-            "manager",
+            "input_manager",
+            "output_manager",
             "user",
             "status",
             "employment_type",
@@ -140,15 +144,21 @@ class BaseRoleAssignmentSerializer(PublicIdSerializer):
     role and department names are included for display.
     """
 
-    employee = serializers.SlugRelatedField(
+    in_employee = serializers.SlugRelatedField(
         slug_field="public_id",
         queryset=models.Employee.objects.all(),
+        source="employee",
+        write_only=True
     )
+    out_employee = serializers.CharField(source="employee.user.email", read_only=True)
+
     role = serializers.SlugRelatedField(
         slug_field="public_id",
         queryset=models.Role.objects.all(),
+        write_only=True
     )
     role_name = serializers.CharField(source="role.name", read_only=True)
+
     department_name = serializers.CharField(
         source="role.department.name", read_only=True
     )
@@ -157,7 +167,8 @@ class BaseRoleAssignmentSerializer(PublicIdSerializer):
         model = models.RoleAssignment
         fields = [
             "id",
-            "employee",
+            "in_employee",
+            "out_employee",
             "role",
             "role_name",
             "department_name",

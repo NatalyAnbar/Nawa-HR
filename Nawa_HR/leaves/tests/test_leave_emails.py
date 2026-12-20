@@ -10,7 +10,7 @@ class TestLeaveEmails:
     def test_approval_email_is_sent(self, manager_client, employee_client, setup_data, django_capture_on_commit_callbacks):
         url = reverse('leaverequest-list')
         payload = {
-            "leave_type": str(setup_data["annual_leave"].public_id),
+            "in_leave_type": str(setup_data["annual_leave"].public_id),
             "started_at": "2026-12-20",
             "ended_at": "2026-12-22",
             "reason": "Vacation",
@@ -35,7 +35,7 @@ class TestLeaveEmails:
     def test_rejection_email_is_sent(self, manager_client, employee_client, setup_data):
         url = reverse('leaverequest-list')
         payload = {
-            "leave_type": str(setup_data["annual_leave"].public_id),
+            "in_leave_type": str(setup_data["annual_leave"].public_id),
             "started_at": "2026-12-20",
             "ended_at": "2026-12-22",
             "reason": "Vacation",
@@ -59,7 +59,7 @@ class TestLeaveEmails:
     def test_cancellation_email_is_sent(self, employee_client, setup_data):
         url = reverse('leaverequest-list')
         payload = {
-            "leave_type": str(setup_data["annual_leave"].public_id),
+            "in_leave_type": str(setup_data["annual_leave"].public_id),
             "started_at": "2026-12-20",
             "ended_at": "2026-12-22",
             "reason": "Vacation",
