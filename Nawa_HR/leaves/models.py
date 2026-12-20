@@ -10,6 +10,7 @@ class LeaveType(PublicIdModel):
     """
     Represents a type of leave (Annual, Sick, Unpaid).
     """
+
     name = models.CharField(max_length=100)
     is_paid = models.BooleanField(default=False)
 
@@ -21,27 +22,21 @@ class LeaveRequest(PublicIdModel):
     """
     Represents an employee's request for leave.
     """
+
     class Status(models.TextChoices):
-        PENDING = 'Pending', 'pending'
-        APPROVED = 'Approved', 'approved'
-        REJECTED = 'Rejected', 'rejected'
-        CANCELLED = 'Cancelled', 'cancelled'
+        PENDING = "Pending", "pending"
+        APPROVED = "Approved", "approved"
+        REJECTED = "Rejected", "rejected"
+        CANCELLED = "Cancelled", "cancelled"
 
     employee = models.ForeignKey(
-        Employee,
-        on_delete=models.SET_NULL,
-        null=True,
-        related_name='leave_requests'
+        Employee, on_delete=models.SET_NULL, null=True, related_name="leave_requests"
     )
     leave_type = models.ForeignKey(
-        LeaveType,
-        on_delete=models.CASCADE,
-        related_name='leave_requests'
+        LeaveType, on_delete=models.CASCADE, related_name="leave_requests"
     )
     status = models.CharField(
-        max_length=20,
-        choices=Status.choices,
-        default=Status.PENDING
+        max_length=20, choices=Status.choices, default=Status.PENDING
     )
     reason = models.TextField(null=True, blank=True)
     started_at = models.DateField()
@@ -51,19 +46,18 @@ class LeaveRequest(PublicIdModel):
     class Meta:
         constraints = [
             models.CheckConstraint(
-                condition=models.Q(started_at__lte=F('ended_at')),
-                name='leave_request_started_before_ended'
+                condition=models.Q(started_at__lte=F("ended_at")),
+                name="leave_request_started_before_ended",
             )
         ]
 
     def __str__(self):
         return f"{self.employee} - {self.leave_type} ({self.started_at} to {self.ended_at})"
 
-
     @property
     def working_days(self):
         """
-        Calculate the number of working days for this leave request.    
+        Calculate the number of working days for this leave request.
         """
         return calculate_working_days(self.started_at, self.ended_at)
 
@@ -72,15 +66,12 @@ class LeaveBalance(PublicIdModel):
     """
     Represents the remaining leave balance for an employee for a specific leave type and year.
     """
+
     employee = models.ForeignKey(
-        Employee,
-        on_delete=models.CASCADE,
-        related_name='leave_balances'
+        Employee, on_delete=models.CASCADE, related_name="leave_balances"
     )
     leave_type = models.ForeignKey(
-        LeaveType,
-        on_delete=models.CASCADE,
-        related_name='leave_balances'
+        LeaveType, on_delete=models.CASCADE, related_name="leave_balances"
     )
     year = models.PositiveIntegerField()
     days = models.PositiveIntegerField(help_text="Remaining days")
@@ -88,8 +79,8 @@ class LeaveBalance(PublicIdModel):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=['employee', 'leave_type', 'year'],
-                name='unique_leave_balance_per_year'
+                fields=["employee", "leave_type", "year"],
+                name="unique_leave_balance_per_year",
             )
         ]
 
@@ -102,15 +93,12 @@ class RoleLeaveAllowance(PublicIdModel):
     Defines the leave allowance (number of days) for a specific role
     and a specific leave type.
     """
+
     role = models.ForeignKey(
-        Role,
-        on_delete=models.CASCADE,
-        related_name='leave_allowances' 
+        Role, on_delete=models.CASCADE, related_name="leave_allowances"
     )
     leave_type = models.ForeignKey(
-        LeaveType,
-        on_delete=models.CASCADE,
-        related_name='role_allowances' 
+        LeaveType, on_delete=models.CASCADE, related_name="role_allowances"
     )
     days = models.PositiveIntegerField(
         help_text="Number of days allowed for this role and leave type"
@@ -119,8 +107,7 @@ class RoleLeaveAllowance(PublicIdModel):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=['role', 'leave_type'],
-                name='unique_role_leave_allowance'
+                fields=["role", "leave_type"], name="unique_role_leave_allowance"
             )
         ]
 

@@ -59,7 +59,7 @@ class BaseEmployeeSerializer(PublicIdSerializer):
     input_manager = serializers.SlugRelatedField(
         slug_field="public_id",
         queryset=models.Employee.objects.all(),
-        source='manager',
+        source="manager",
         write_only=True,
         required=False,
     )
@@ -148,14 +148,12 @@ class BaseRoleAssignmentSerializer(PublicIdSerializer):
         slug_field="public_id",
         queryset=models.Employee.objects.all(),
         source="employee",
-        write_only=True
+        write_only=True,
     )
     out_employee = serializers.CharField(source="employee.user.email", read_only=True)
 
     role = serializers.SlugRelatedField(
-        slug_field="public_id",
-        queryset=models.Role.objects.all(),
-        write_only=True
+        slug_field="public_id", queryset=models.Role.objects.all(), write_only=True
     )
     role_name = serializers.CharField(source="role.name", read_only=True)
 

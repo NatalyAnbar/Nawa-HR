@@ -26,7 +26,7 @@ class RoleSerializer(PublicIdSerializer):
         slug_field="public_id",
         queryset=models.Department.objects.all(),
         source="department",
-        write_only=True
+        write_only=True,
     )
     out_department = serializers.CharField(source="department.name", read_only=True)
 

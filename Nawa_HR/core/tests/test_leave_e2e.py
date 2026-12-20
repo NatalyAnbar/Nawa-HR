@@ -30,13 +30,19 @@ def leave_setup():
 
     manager_user = User.objects.create_user(email="manager@nawa.com", password=PASSWORD)
     manager_emp = Employee.objects.create(user=manager_user, hire_date="2023-01-01")
-    RoleAssignment.objects.create(employee=manager_emp, role=manager_role, started_at="2023-01-01")
+    RoleAssignment.objects.create(
+        employee=manager_emp, role=manager_role, started_at="2023-01-01"
+    )
 
-    employee_user = User.objects.create_user(email="employee@nawa.com", password=PASSWORD)
+    employee_user = User.objects.create_user(
+        email="employee@nawa.com", password=PASSWORD
+    )
     employee_emp = Employee.objects.create(
         user=employee_user, hire_date="2023-01-01", manager=manager_emp
     )
-    RoleAssignment.objects.create(employee=employee_emp, role=employee_role, started_at="2023-01-01")
+    RoleAssignment.objects.create(
+        employee=employee_emp, role=employee_role, started_at="2023-01-01"
+    )
 
     annual_leave = LeaveType.objects.create(name="Annual", is_paid=True)
     LeaveBalance.objects.create(

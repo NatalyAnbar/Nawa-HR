@@ -79,11 +79,13 @@ class BaseEmployeeViewSet(viewsets.ModelViewSet):
             role_leave_allowences = RoleLeaveAllowance.objects.filter(role=role)
 
             for allowance in role_leave_allowences:
-                LeaveBalance.objects.get_or_create(employee=employee,
-                                            leave_type=allowance.leave_type,
-                                            year=employee.hire_date.year, 
-                                            defaults={'days': allowance.days})
-            
+                LeaveBalance.objects.get_or_create(
+                    employee=employee,
+                    leave_type=allowance.leave_type,
+                    year=employee.hire_date.year,
+                    defaults={"days": allowance.days},
+                )
+
             transaction.on_commit(lambda: self._safe_send_invite(user))
 
         return Response(

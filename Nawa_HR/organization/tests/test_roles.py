@@ -65,7 +65,9 @@ class TestCreateRole:
             == Role.Access.EMPLOYEE
         )
 
-    def test_response_uses_public_id_and_department_name(self, admin_client, department):
+    def test_response_uses_public_id_and_department_name(
+        self, admin_client, department
+    ):
         response = admin_client.post(list_url(), role_data(department), format="json")
 
         created_role = Role.objects.get(name="Manager", department=department)

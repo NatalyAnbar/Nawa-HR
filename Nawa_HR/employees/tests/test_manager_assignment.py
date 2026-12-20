@@ -17,7 +17,7 @@ def invite_data(role, email="test@nawa.com", **extra_fields):
         },
         "employment_type": "employee",
         "hire_date": "2026-11-01",
-        "role": str(role.public_id),  
+        "role": str(role.public_id),
     } | extra_fields
 
 
