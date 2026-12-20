@@ -70,7 +70,11 @@ class TestAttendancePermissionsAndVisibility:
         response = client_a.get(reverse("attendance-list"))
         assert response.status_code == status.HTTP_200_OK, response.data
 
-        results = response.data["results"] if isinstance(response.data, dict) else response.data
+        results = (
+            response.data["results"]
+            if isinstance(response.data, dict)
+            else response.data
+        )
         assert len(results) == 1
         assert results[0]["id"] == str(own_record.public_id)
         assert results[0]["out_employee"] == "Ali Ahmad"
@@ -112,7 +116,13 @@ class TestCheckInAction:
     def test_duplicate_check_in_same_day_is_rejected(self, emp_a):
         employee, client = emp_a
         today = timezone.localdate()
-        baker.make(Attendance, employee=employee, day=today, check_in=time(9, 0), check_out=None)
+        baker.make(
+            Attendance,
+            employee=employee,
+            day=today,
+            check_in=time(9, 0),
+            check_out=None,
+        )
 
         response = client.post(reverse("attendance-check-in"), format="json")
         assert response.status_code == status.HTTP_400_BAD_REQUEST, response.data
@@ -189,7 +199,13 @@ class TestAttendanceDatabaseConstraints:
     def test_unique_attendance_per_employee_per_day(self, emp_a):
         employee, _ = emp_a
         today = timezone.localdate()
-        baker.make(Attendance, employee=employee, day=today, check_in=time(9, 0), check_out=None)
+        baker.make(
+            Attendance,
+            employee=employee,
+            day=today,
+            check_in=time(9, 0),
+            check_out=None,
+        )
 
         with pytest.raises(IntegrityError):
             with transaction.atomic():
