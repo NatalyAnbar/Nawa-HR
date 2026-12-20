@@ -95,7 +95,7 @@ def newcomer():
 
 def assignment_data(employee, role, started_at=None):
     return {
-        "employee": str(employee.public_id),
+        "in_employee": str(employee.public_id),
         "role": str(role.public_id),
         "started_at": (started_at or today()).isoformat(),
     }

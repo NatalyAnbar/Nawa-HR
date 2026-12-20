@@ -90,9 +90,7 @@ def send_leave_cancellation_email(
         start_date=start_date,
         end_date=end_date,
         total_days=total_days,
-        intro_text=(
-            "This is to confirm that your leave request has been cancelled."
-        ),
+        intro_text=("This is to confirm that your leave request has been cancelled."),
         closing_text=(
             "If you didn't request this cancellation, please contact HR immediately."
         ),
